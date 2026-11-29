@@ -242,7 +242,7 @@ export default function CommunityConnectPage() {
                 {post.images?.map(image => <img key={image.id} src={api.communityPostMediaUrl(post.id, "images", image.id)} alt={image.original_filename} loading="lazy" />)}
                 {post.attachments?.map(file => <video key={file.id} src={api.communityPostMediaUrl(post.id, "attachments", file.id)} controls preload="metadata" />)}
               </div>}
-              <div className="x-feed-actions"><Link to={`/community-posts/${post.id}`}>◯ {post.comment_count} comments · View discussion</Link><span>Public discussion</span></div>
+              <div className="x-feed-actions"><Link to={`/community-posts/${post.id}`}>♡ {post.like_count ?? 0} likes · {post.comment_count} comments · ↗ {post.share_count ?? 0} shares · View discussion</Link><span>Public discussion</span></div>
             </div>
           </article>) : <div className="x-feed-empty"><strong>No public posts here yet</strong><p>When neighbours share updates in this area, they will appear here. You can still explore other LGAs.</p></div>}
         </section>

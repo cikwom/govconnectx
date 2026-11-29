@@ -493,6 +493,42 @@ class CommunitySpaceApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/v1/community-spaces/posts/{post_id}/comments").status_code, 404)
 
 
+
+    def test_public_post_likes_are_unique_and_require_sign_in(self):
+        author = self.create_user("citizen")
+        post_id = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "React to this."}).json()["id"]
+        self.assertEqual(self.client.post(f"/api/v1/community-spaces/posts/{post_id}/like").status_code, 401)
+        liker = self.create_user("citizen", join=False)
+        first = self.client.post(f"/api/v1/community-spaces/posts/{post_id}/like", headers=liker)
+        second = self.client.post(f"/api/v1/community-spaces/posts/{post_id}/like", headers=liker)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.json()["like_count"], 1)
+        self.assertTrue(self.client.get(f"/api/v1/community-spaces/posts/{post_id}", headers=liker).json()["viewer_has_liked"])
+        self.assertEqual(self.client.delete(f"/api/v1/community-spaces/posts/{post_id}/like", headers=liker).json()["like_count"], 0)
+
+    def test_public_post_replies_are_threaded_and_scoped_to_post(self):
+        author = self.create_user("citizen")
+        post_a = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "First."}).json()["id"]
+        post_b = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "Second."}).json()["id"]
+        comment = self.client.post(f"/api/v1/community-spaces/posts/{post_a}/comments", headers=author, json={"body": "Comment."})
+        reply = self.client.post(f"/api/v1/community-spaces/posts/{post_a}/comments", headers=author, json={"body": "Reply.", "parent_comment_id": comment.json()["id"]})
+        self.assertEqual(reply.status_code, 201, reply.text)
+        self.assertEqual(reply.json()["parent_comment_id"], comment.json()["id"])
+        wrong = self.client.post(f"/api/v1/community-spaces/posts/{post_b}/comments", headers=author, json={"body": "Wrong.", "parent_comment_id": comment.json()["id"]})
+        self.assertEqual(wrong.status_code, 404)
+        listing = self.client.get(f"/api/v1/community-spaces/posts/{post_a}/comments").json()
+        self.assertEqual(len(listing), 2)
+        self.assertEqual(next(x for x in listing if x["id"] == comment.json()["id"])["reply_count"], 1)
+
+    def test_share_count_is_unique_per_authenticated_user(self):
+        author = self.create_user("citizen")
+        post_id = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "Share me."}).json()["id"]
+        user = self.create_user("citizen", join=False)
+        self.assertEqual(self.client.post(f"/api/v1/community-spaces/posts/{post_id}/share").status_code, 401)
+        self.client.post(f"/api/v1/community-spaces/posts/{post_id}/share", headers=user)
+        again = self.client.post(f"/api/v1/community-spaces/posts/{post_id}/share", headers=user)
+        self.assertEqual(again.json()["share_count"], 1)
+
 if __name__ == "__main__":
     unittest.main()
 
