@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session
 
 import jwt
 
-from app.core.dependencies import get_current_user
+from fastapi.security import HTTPAuthorizationCredentials
+from app.core.dependencies import bearer_scheme, get_current_user
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.models.audit_event import record_audit_event
-from app.models.community_discussion import CommunityMembership, CommunityPost, CommunityPostAttachment, CommunityPostComment, CommunityPostImage
+from app.models.community_discussion import CommunityMembership, CommunityPost, CommunityPostAttachment, CommunityPostComment, CommunityPostImage, CommunityPostLike, CommunityPostShare
 from app.models.community_chat import CommunityChatMessage, LocalGovernmentChatMembership, LocalGovernmentChatMessage
 from app.models.location import Community, LocalGovernmentArea, State, Ward
 from app.models.report_attachment import ReportAttachment
@@ -124,6 +125,7 @@ class PostCreate(BaseModel):
 
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
+    parent_comment_id: int | None = None
 
 
 class ModerationUpdate(BaseModel):
@@ -146,6 +148,9 @@ class PostResponse(BaseModel):
     is_announcement: bool
     created_at: datetime
     comment_count: int = 0
+    like_count: int = 0
+    share_count: int = 0
+    viewer_has_liked: bool = False
     converted_report_id: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -157,10 +162,27 @@ class CommentResponse(BaseModel):
     author_user_id: int
     author: AuthorSummary
     body: str
+    parent_comment_id: int | None = None
+    reply_count: int = 0
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
+
+def _optional_viewer(credentials: HTTPAuthorizationCredentials | None, db: Session):
+    if credentials is None: return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        if payload.get("type") != "access": return None
+        user_id = int(payload.get("sub", ""))
+    except (jwt.InvalidTokenError, TypeError, ValueError): return None
+    user = db.query(User).filter(User.id == user_id).first()
+    return user if user and user.is_active and payload.get("ver", 0) == user.token_version else None
+
+def _engagement_summary(db: Session, post_id: int, viewer: User | None = None):
+    return {"like_count": db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post_id).count(),
+            "share_count": db.query(CommunityPostShare).filter(CommunityPostShare.post_id == post_id).count(),
+            "viewer_has_liked": bool(viewer and db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post_id, CommunityPostLike.user_id == viewer.id).first())}
 
 def _community_or_404(db: Session, community_code: str) -> Community:
     community = db.query(Community).filter(Community.code == community_code.upper(), Community.is_active.is_(True)).first()
@@ -260,6 +282,7 @@ def list_public_state_lga_feed(
             CommunityPostComment.post_id == post.id,
             CommunityPostComment.is_hidden.is_(False),
         ).count(),
+        **_engagement_summary(db, post.id),
         **_post_media_summary(db, post.id),
         "state_code": state.code,
         "state_name": state.name,
@@ -401,6 +424,7 @@ def create_community_post(
 @router.get("/posts/{post_id}")
 def get_public_community_post(
     post_id: int, db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ):
     """Read an individual public post without authentication or community membership."""
     post = _post_or_404(db, post_id)
@@ -429,6 +453,7 @@ def get_public_community_post(
             CommunityPostComment.post_id == post.id,
             CommunityPostComment.is_hidden.is_(False),
         ).count(),
+        **_engagement_summary(db, post.id, _optional_viewer(credentials, db)),
         "state_code": state.code,
         "state_name": state.name,
         "lga_code": lga.code,
@@ -472,6 +497,35 @@ def create_post_comment(
     return {"id": comment.id, "post_id": post.id, "author_user_id": actor.id,
             "author": actor, "body": comment.body, "created_at": comment.created_at}
 
+
+@router.post("/posts/{post_id}/like")
+def like_public_community_post(post_id: int, db: Session = Depends(get_db), actor: User = Depends(get_current_user)):
+    post = _post_or_404(db, post_id)
+    if db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post.id, CommunityPostLike.user_id == actor.id).first() is None:
+        db.add(CommunityPostLike(post_id=post.id, user_id=actor.id))
+        try: db.commit()
+        except Exception:
+            db.rollback()
+            if db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post.id, CommunityPostLike.user_id == actor.id).first() is None: raise
+    return {"post_id": post.id, "viewer_has_liked": True, "like_count": db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post.id).count()}
+
+@router.delete("/posts/{post_id}/like")
+def unlike_public_community_post(post_id: int, db: Session = Depends(get_db), actor: User = Depends(get_current_user)):
+    post = _post_or_404(db, post_id)
+    db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post.id, CommunityPostLike.user_id == actor.id).delete(synchronize_session=False)
+    db.commit()
+    return {"post_id": post.id, "viewer_has_liked": False, "like_count": db.query(CommunityPostLike).filter(CommunityPostLike.post_id == post.id).count()}
+
+@router.post("/posts/{post_id}/share")
+def record_public_community_post_share(post_id: int, db: Session = Depends(get_db), actor: User = Depends(get_current_user)):
+    post = _post_or_404(db, post_id)
+    if db.query(CommunityPostShare).filter(CommunityPostShare.post_id == post.id, CommunityPostShare.user_id == actor.id).first() is None:
+        db.add(CommunityPostShare(post_id=post.id, user_id=actor.id))
+        try: db.commit()
+        except Exception:
+            db.rollback()
+            if db.query(CommunityPostShare).filter(CommunityPostShare.post_id == post.id, CommunityPostShare.user_id == actor.id).first() is None: raise
+    return {"post_id": post.id, "share_count": db.query(CommunityPostShare).filter(CommunityPostShare.post_id == post.id).count(), "recorded": True}
 
 @router.patch("/posts/{post_id}/moderation", status_code=status.HTTP_200_OK)
 def moderate_community_post(
