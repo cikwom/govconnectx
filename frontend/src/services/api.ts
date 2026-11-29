@@ -3,7 +3,7 @@ import type {
   Community, GeographicWard, LocalGovernmentArea, PublicCommunityFeedPost, PublicCommunityPostDetail, RegisterPayload, Report, ReportAttachment, User,
 } from "../types/api";
 
-const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "govconnectx_access_token";
 
 type CommunityListing = { id: number; listing_type: "lost" | "found"; title: string; description: string; location_text: string; contact_instructions: string; created_at: string };
@@ -109,6 +109,8 @@ export const api = {
   uploadCommunityPostAttachment: (postId: number, file: File) => { const form = new FormData(); form.append("file", file); return request<CommunityPostAttachment>(`/community-spaces/posts/${postId}/attachments`, { method: "POST", body: form }); },
   downloadCommunityPostAttachment: (postId: number, attachmentId: number) => requestBlob(`/community-spaces/posts/${postId}/attachments/${attachmentId}`),
   publicCommunityFeed: (stateCode: string, lgaCode?: string) => request<PublicCommunityFeedPost[]>(`/community-spaces/public-feed?state_code=${encodeURIComponent(stateCode)}${lgaCode ? `&lga_code=${encodeURIComponent(lgaCode)}` : ""}`),
+  publicCommunities: (stateCode: string, lgaCode: string) => request<{ code: string; name: string; ward_name: string; lga_code: string }[]>(`/community-spaces/public-communities?state_code=${encodeURIComponent(stateCode)}&lga_code=${encodeURIComponent(lgaCode)}`),
+  communityPostMediaUrl: (postId: number, kind: "images" | "attachments", mediaId: number) => `${API_URL}/api/v1/community-spaces/posts/${postId}/${kind}/${mediaId}`,
   publicCommunityPost: (postId: number) => request<PublicCommunityPostDetail>(`/community-spaces/posts/${postId}`),
   publicCommunityPostComments: (postId: number) => request<CommunityPostComment[]>(`/community-spaces/posts/${postId}/comments`),
   addPublicCommunityPostComment: (postId: number, body: string) => request<CommunityPostComment>(`/community-spaces/posts/${postId}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
