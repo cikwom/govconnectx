@@ -136,19 +136,27 @@ export default function CommunityConnectPage() {
     setComposerNotice("");
     try {
       const post = await api.createCommunityPost(communityCode, draft.trim());
-      let uploaded = 0;
+      let failedUploads = 0;
       for (const item of media) {
-        if (item.file.type.startsWith("image/")) await api.uploadCommunityPostImage(post.id, item.file);
-        else await api.uploadCommunityPostAttachment(post.id, item.file);
-        uploaded += 1;
+        try {
+          if (item.file.type.startsWith("image/")) await api.uploadCommunityPostImage(post.id, item.file);
+          else await api.uploadCommunityPostAttachment(post.id, item.file);
+        } catch {
+          failedUploads += 1;
+        }
       }
-      const refreshed = await api.publicCommunityFeed(stateCode, lgaCode || undefined);
-      setPosts(refreshed);
+      try {
+        const refreshed = await api.publicCommunityFeed(stateCode, lgaCode || undefined);
+        setPosts(refreshed);
+      } catch {
+        setPosts(current => [post as PublicCommunityFeedPost, ...current]);
+      }
+      media.forEach(item => URL.revokeObjectURL(item.previewUrl));
       setDraft("");
       setMedia([]);
-      setComposerNotice(uploaded === media.length
-        ? "Your community update has been published."
-        : "Your post was published, but some attachments still need to be uploaded.");
+      setComposerNotice(failedUploads
+        ? `Your post is live, but ${failedUploads} attachment(s) could not be uploaded. Please edit your post or try again later.`
+        : "Your community update has been published.");
     } catch (reason) {
       setComposerError(reason instanceof Error ? reason.message : "Your post could not be published.");
     } finally {
