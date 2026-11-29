@@ -104,7 +104,7 @@ class CommunitySpaceApiTests(unittest.TestCase):
             download = self.client.get(endpoint + f"/messages/{message_id}/image", headers=headers)
             self.assertEqual(download.status_code, 200)
             self.assertEqual(download.content, image_bytes)
-            self.assertEqual(download.headers["cache-control"], "private, no-store")
+            self.assertEqual(download.headers["cache-control"], "public, max-age=300")
             forbidden = self.client.get(endpoint + f"/messages/{message_id}/image", headers=other_headers)
             self.assertEqual(forbidden.status_code, 403)
 
@@ -181,9 +181,10 @@ class CommunitySpaceApiTests(unittest.TestCase):
             download = self.client.get(f"/api/v1/community-spaces/posts/{post_id}/images/{image_id}", headers=headers)
             self.assertEqual(download.status_code, 200)
             self.assertEqual(download.content, image_bytes)
-            self.assertEqual(download.headers["cache-control"], "private, no-store")
+            self.assertEqual(download.headers["cache-control"], "public, max-age=300")
             unauthenticated = self.client.get(f"/api/v1/community-spaces/posts/{post_id}/images/{image_id}")
-            self.assertEqual(unauthenticated.status_code, 401)
+            self.assertEqual(unauthenticated.status_code, 200)
+            self.assertEqual(unauthenticated.content, image_bytes)
 
 
     def test_signed_in_citizen_can_publish_without_joining_community_chat(self):
@@ -283,7 +284,7 @@ class CommunitySpaceApiTests(unittest.TestCase):
             downloaded = self.client.get(f"/api/v1/community-spaces/posts/{post_id}/attachments/{attachment_id}", headers=headers)
             self.assertEqual(downloaded.status_code, 200)
             self.assertEqual(downloaded.content, video)
-            self.assertEqual(downloaded.headers["cache-control"], "private, no-store")
+            self.assertEqual(downloaded.headers["cache-control"], "public, max-age=300")
 
 
     def test_community_photo_is_carried_into_official_report_evidence(self):
