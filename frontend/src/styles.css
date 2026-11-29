@@ -672,3 +672,6 @@ input[type="radio"] {
 :root[data-theme="dark"] .x-composer-card textarea{background:#1b342c;color:#e3f4ec}
 :root[data-theme="dark"] .x-composer-signin{background:#193d32;color:#d8eee5}
 @media(max-width:640px){.x-composer-card{padding:15px}.x-composer-controls{align-items:stretch}.x-composer-media-actions{width:100%}.x-composer-destination{flex-basis:100%}.x-composer-controls>.button{width:100%}.x-composer-preview img,.x-composer-preview video{height:110px}}
+
+.x-composer-upload-status{margin:0;padding:9px 12px;border-radius:8px;background:#eaf5ef;color:#176b50;font-size:.78rem;font-weight:700}
+:root[data-theme="dark"] .x-composer-upload-status{background:#24483a;color:#a9e8ca}
