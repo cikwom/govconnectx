@@ -27,10 +27,10 @@ export interface Community { code: string; name: string; ward_code: string }
 
 export interface CommunityChatMessage { id: number; community_code: string; author_user_id: number; author: { id: number; full_name: string }; body: string; created_at: string; image_id?: number | null; image_content_type?: string | null; image_original_filename?: string | null }
 
-export interface CommunityPost { id: number; community_code: string; author_user_id: number; author: { id: number; full_name: string }; body: string; is_announcement: boolean; created_at: string; comment_count: number; converted_report_id?: number | null }
+export interface CommunityPost { id: number; community_code: string; author_user_id: number; author: { id: number; full_name: string }; body: string; is_announcement: boolean; created_at: string; comment_count: number; like_count?: number; share_count?: number; viewer_has_liked?: boolean; converted_report_id?: number | null }
 export interface CommunityPostAttachment { id: number; post_id: number; uploaded_by_user_id: number; original_filename: string; content_type: string; size_bytes: number; created_at: string }
 export interface CommunityPostImage { id: number; post_id: number; uploaded_by_user_id: number; original_filename: string; content_type: string; size_bytes: number; created_at: string }
-export interface CommunityPostComment { id: number; post_id: number; author_user_id: number; author: { id: number; full_name: string }; body: string; created_at: string }
+export interface CommunityPostComment { id: number; post_id: number; author_user_id: number; author: { id: number; full_name: string }; body: string; parent_comment_id?: number | null; reply_count?: number; created_at: string }
 
 export interface AuthResponse { access_token: string; token_type: string; user: User }
 export interface Report {
