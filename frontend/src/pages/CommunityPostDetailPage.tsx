@@ -61,6 +61,10 @@ export default function CommunityPostDetailPage() {
         <h1>{post.author.full_name}</h1>
         <p className="x-post-location">{post.lga_name}, {post.state_name} · {new Date(post.created_at).toLocaleString()}</p>
         <p className="x-post-detail-body">{post.body}</p>
+        {((post.images?.length ?? 0) + (post.attachments?.length ?? 0)) > 0 && <div className="x-feed-media x-post-detail-media">
+          {post.images?.map(image => <img key={image.id} src={api.communityPostMediaUrl(post.id, "images", image.id)} alt={image.original_filename} />)}
+          {post.attachments?.map(file => <video key={file.id} src={api.communityPostMediaUrl(post.id, "attachments", file.id)} controls preload="metadata" />)}
+        </div>}
       </article>
       <section className="x-comments-card" aria-labelledby="comments-heading">
         <h2 id="comments-heading">Comments ({comments.length})</h2>
