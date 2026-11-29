@@ -30,6 +30,7 @@ export default function CommunityConnectPage() {
   const [draft, setDraft] = useState("");
   const [media, setMedia] = useState<DraftMedia[]>([]);
   const [publishing, setPublishing] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
   const [composerError, setComposerError] = useState("");
   const [composerNotice, setComposerNotice] = useState("");
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -137,7 +138,8 @@ export default function CommunityConnectPage() {
     try {
       const post = await api.createCommunityPost(communityCode, draft.trim());
       let failedUploads = 0;
-      for (const item of media) {
+      for (const [index, item] of media.entries()) {
+        setUploadStatus(`Uploading attachment ${index + 1} of ${media.length}…`);
         try {
           if (item.file.type.startsWith("image/")) await api.uploadCommunityPostImage(post.id, item.file);
           else await api.uploadCommunityPostAttachment(post.id, item.file);
@@ -145,6 +147,7 @@ export default function CommunityConnectPage() {
           failedUploads += 1;
         }
       }
+      setUploadStatus("Refreshing the public feed…");
       try {
         const refreshed = await api.publicCommunityFeed(stateCode, lgaCode || undefined);
         setPosts(refreshed);
@@ -155,12 +158,13 @@ export default function CommunityConnectPage() {
       setDraft("");
       setMedia([]);
       setComposerNotice(failedUploads
-        ? `Your post is live, but ${failedUploads} attachment(s) could not be uploaded. Please edit your post or try again later.`
+        ? `Your post is live, but ${failedUploads} attachment(s) could not be uploaded. Please try adding those files again in a new post.`
         : "Your community update has been published.");
     } catch (reason) {
       setComposerError(reason instanceof Error ? reason.message : "Your post could not be published.");
     } finally {
       setPublishing(false);
+      setUploadStatus("");
     }
   }
 
@@ -222,6 +226,7 @@ export default function CommunityConnectPage() {
             <input ref={galleryInput} className="x-file-input" type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime,video/webm" multiple onChange={event => { addFiles(event.target.files); event.target.value = ""; }} />
             <p className="x-composer-hint">JPEG/PNG photos up to 10 MB and MP4/MOV/WebM videos up to 50 MB each. Up to four attachments.</p>
           </form> : <p className="x-composer-signin">Sign in to publish an update. You can continue reading public posts without an account. <Link to="/login">Sign in</Link></p>}
+          {publishing && <p className="x-composer-upload-status" role="status">{uploadStatus || "Publishing your update…"}</p>}
           {composerError && <p className="form-error" role="alert">{composerError}</p>}
           {composerNotice && <p className="form-success" role="status">{composerNotice}</p>}
         </section>
