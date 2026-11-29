@@ -104,7 +104,7 @@ class CommunitySpaceApiTests(unittest.TestCase):
             download = self.client.get(endpoint + f"/messages/{message_id}/image", headers=headers)
             self.assertEqual(download.status_code, 200)
             self.assertEqual(download.content, image_bytes)
-            self.assertEqual(download.headers["cache-control"], "public, max-age=300")
+            self.assertEqual(download.headers["cache-control"], "private, no-store")
             forbidden = self.client.get(endpoint + f"/messages/{message_id}/image", headers=other_headers)
             self.assertEqual(forbidden.status_code, 403)
 
