@@ -30,11 +30,28 @@ class CommunityPostComment(Base):
     post_id = Column(Integer, ForeignKey("community_posts.id"), nullable=False, index=True)
     author_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     body = Column(Text, nullable=False)
+    parent_comment_id = Column(Integer, ForeignKey("community_post_comments.id"), nullable=True, index=True)
     is_hidden = Column(Boolean, nullable=False, default=False, index=True)
     moderated_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     moderated_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     author_user = relationship("User", foreign_keys=[author_user_id])
+
+class CommunityPostLike(Base):
+    __tablename__ = "community_post_likes"
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("community_posts.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_community_post_like_user"),)
+
+class CommunityPostShare(Base):
+    __tablename__ = "community_post_shares"
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("community_posts.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (UniqueConstraint("post_id", "user_id", name="uq_community_post_share_user"),)
 
 class CommunityMembership(Base):
     __tablename__ = "community_memberships"
