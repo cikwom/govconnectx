@@ -8,7 +8,7 @@ const citizen = {
 test("signed-in citizen can preview and publish a photo to the public LGA feed without joining chat", async ({ page }) => {
   const uploads: string[] = [];
   let createdBody = "";
-  await page.route("http://localhost:8000/api/v1/**", async route => {
+  await page.route("**/api/v1/**", async route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const method = route.request().method();
@@ -75,7 +75,7 @@ test("signed-in citizen can preview and publish a photo to the public LGA feed w
 });
 
 test("anonymous visitors can read the public feed but are asked to sign in to post", async ({ page }) => {
-  await page.route("http://localhost:8000/api/v1/**", async route => {
+  await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/v1/locations/states") return route.fulfill({ json: [{ code: "LA", name: "Lagos", geopolitical_zone: "South West" }] });
     if (path === "/api/v1/locations/states/LA/lgas") return route.fulfill({ json: [] });
