@@ -13,6 +13,11 @@ test("signed-in citizen can preview and publish a photo to the public LGA feed w
     const path = url.pathname;
     const method = route.request().method();
     if (path === "/api/v1/auth/me") return route.fulfill({ json: citizen });
+    if (path === "/api/v1/preferences") return route.fulfill({ json: {
+      email_notifications: true, in_app_notifications: true, sms_notifications: false,
+      sms_consent_at: null, sms_consent_revoked_at: null, phone_number: null,
+      phone_verified_at: null, preferred_language: "en", updated_at: "2026-11-29T12:00:00Z",
+    } });
     if (path === "/api/v1/auth/login") {
       return route.fulfill({ json: { access_token: "composer-e2e-token", token_type: "bearer", user: citizen } });
     }
