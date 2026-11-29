@@ -114,6 +114,7 @@ ANNOUNCEMENT_ROLES = {"official", "department_admin", "supervisor", "system_admi
 MODERATOR_ROLES = {"department_admin", "supervisor", "system_admin"}
 MAX_IMAGE_BYTES = max(1, int(os.getenv("COMMUNITY_IMAGE_MAX_BYTES", str(10 * 1024 * 1024))))
 MAX_VIDEO_BYTES = max(1, int(os.getenv("COMMUNITY_VIDEO_MAX_BYTES", str(50 * 1024 * 1024))))
+MAX_POST_MEDIA = 4
 
 
 class PostCreate(BaseModel):
@@ -533,6 +534,12 @@ def upload_community_image(
 ):
     post = _post_or_404(db, post_id)
     _require_post_author(post, actor.id)
+    media_count = (
+        db.query(CommunityPostImage).filter(CommunityPostImage.post_id == post.id).count()
+        + db.query(CommunityPostAttachment).filter(CommunityPostAttachment.post_id == post.id).count()
+    )
+    if media_count >= MAX_POST_MEDIA:
+        raise HTTPException(status_code=422, detail=f"A post can contain at most {MAX_POST_MEDIA} photos or videos")
     if is_production_environment() and not storage_is_production_ready():
         raise HTTPException(status_code=503, detail="Community image uploads require private durable storage and malware scanning.")
     data = file.file.read(MAX_IMAGE_BYTES + 1)
@@ -733,6 +740,12 @@ def upload_community_video(
 ):
     post = _post_or_404(db, post_id)
     _require_post_author(post, actor.id)
+    media_count = (
+        db.query(CommunityPostImage).filter(CommunityPostImage.post_id == post.id).count()
+        + db.query(CommunityPostAttachment).filter(CommunityPostAttachment.post_id == post.id).count()
+    )
+    if media_count >= MAX_POST_MEDIA:
+        raise HTTPException(status_code=422, detail=f"A post can contain at most {MAX_POST_MEDIA} photos or videos")
     if is_production_environment() and not storage_is_production_ready():
         raise HTTPException(status_code=503, detail="Community video uploads require private durable storage and malware scanning.")
     data = file.file.read(MAX_VIDEO_BYTES + 1)
