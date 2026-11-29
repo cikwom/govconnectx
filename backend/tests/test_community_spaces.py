@@ -185,18 +185,66 @@ class CommunitySpaceApiTests(unittest.TestCase):
             self.assertEqual(unauthenticated.status_code, 401)
 
 
-    def test_membership_is_required_to_post_and_can_be_revoked(self):
+    def test_signed_in_citizen_can_publish_without_joining_community_chat(self):
         headers = self.create_user("citizen", join=False)
-        denied = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=headers, json={"body": "Not a member yet"})
-        self.assertEqual(denied.status_code, 403)
-        joined = self.client.post(f"/api/v1/community-spaces/{self.community_code}/membership", headers=headers)
-        self.assertEqual(joined.status_code, 200)
-        created = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=headers, json={"body": "Now I am a member"})
-        self.assertEqual(created.status_code, 201)
-        left = self.client.delete(f"/api/v1/community-spaces/{self.community_code}/membership", headers=headers)
-        self.assertFalse(left.json()["is_member"])
-        denied_again = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=headers, json={"body": "I have left"})
-        self.assertEqual(denied_again.status_code, 403)
+        created = self.client.post(
+            f"/api/v1/community-spaces/{self.community_code}/posts",
+            headers=headers, json={"body": "Public update without joining the live chat"},
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        membership = self.client.get(f"/api/v1/community-spaces/{self.community_code}/membership", headers=headers)
+        self.assertFalse(membership.json()["is_member"])
+
+
+    def test_nonmember_author_can_upload_media_and_public_can_read_it(self):
+        author = self.create_user("citizen", join=False)
+        other = self.create_user("citizen", join=False)
+        created = self.client.post(
+            f"/api/v1/community-spaces/{self.community_code}/posts",
+            headers=author, json={"body": "Public media update"},
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        post_id = created.json()["id"]
+        image_bytes = b"\xff\xd8\xff" + b"public-community-image"
+        video_bytes = b"\x00\x00\x00\x18ftypisom" + b"public-community-video"
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"COMMUNITY_MEDIA_DIR": directory}):
+            image = self.client.post(
+                f"/api/v1/community-spaces/posts/{post_id}/images", headers=author,
+                files={"file": ("update.jpg", image_bytes, "image/jpeg")},
+            )
+            self.assertEqual(image.status_code, 201, image.text)
+            video = self.client.post(
+                f"/api/v1/community-spaces/posts/{post_id}/attachments", headers=author,
+                files={"file": ("update.mp4", video_bytes, "video/mp4")},
+            )
+            self.assertEqual(video.status_code, 201, video.text)
+            anonymous_image = self.client.get(f"/api/v1/community-spaces/posts/{post_id}/images/{image.json()['id']}")
+            anonymous_video = self.client.get(f"/api/v1/community-spaces/posts/{post_id}/attachments/{video.json()['id']}")
+            self.assertEqual(anonymous_image.status_code, 200)
+            self.assertEqual(anonymous_image.content, image_bytes)
+            self.assertEqual(anonymous_video.status_code, 200)
+            self.assertEqual(anonymous_video.content, video_bytes)
+            denied_upload = self.client.post(
+                f"/api/v1/community-spaces/posts/{post_id}/images", headers=other,
+                files={"file": ("other.jpg", image_bytes, "image/jpeg")},
+            )
+            self.assertEqual(denied_upload.status_code, 403)
+            feed = self.client.get("/api/v1/community-spaces/public-feed?state_code=NG025&lga_code=NG025011")
+            self.assertEqual(feed.status_code, 200)
+            matching = next(item for item in feed.json() if item["id"] == post_id)
+            self.assertEqual(len(matching["images"]), 1)
+            self.assertEqual(len(matching["attachments"]), 1)
+
+    def test_public_posting_destinations_are_scoped_to_selected_state_and_lga(self):
+        response = self.client.get(
+            "/api/v1/community-spaces/public-communities?state_code=NG025&lga_code=NG025011"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.community_code, [item["code"] for item in response.json()])
+        invalid = self.client.get(
+            "/api/v1/community-spaces/public-communities?state_code=NG001&lga_code=NG025011"
+        )
+        self.assertEqual(invalid.status_code, 404)
 
     def test_post_author_can_convert_discussion_to_landmark_report_without_gps(self):
         headers = self.create_user("citizen")
