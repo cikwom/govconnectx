@@ -188,6 +188,24 @@ def _post_or_404(db: Session, post_id: int) -> CommunityPost:
     return post
 
 
+def _require_post_author(post: CommunityPost, user_id: int):
+    if post.author_user_id != user_id:
+        raise HTTPException(status_code=403, detail="Only the post author can add media to this post")
+
+
+def _post_media_summary(db: Session, post_id: int):
+    images = db.query(CommunityPostImage).filter(
+        CommunityPostImage.post_id == post_id
+    ).order_by(CommunityPostImage.created_at.asc()).all()
+    attachments = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.post_id == post_id
+    ).order_by(CommunityPostAttachment.created_at.asc()).all()
+    return {
+        "images": [{"id": item.id, "content_type": item.content_type, "original_filename": item.original_filename} for item in images],
+        "attachments": [{"id": item.id, "content_type": item.content_type, "original_filename": item.original_filename} for item in attachments],
+    }
+
+
 @router.get("/public-feed")
 def list_public_state_lga_feed(
     state_code: str = Query(min_length=2, max_length=12),
@@ -241,11 +259,36 @@ def list_public_state_lga_feed(
             CommunityPostComment.post_id == post.id,
             CommunityPostComment.is_hidden.is_(False),
         ).count(),
+        **_post_media_summary(db, post.id),
         "state_code": state.code,
         "state_name": state.name,
         "lga_code": lga.code,
         "lga_name": lga.name,
     } for post, lga in rows]
+
+
+@router.get("/public-communities")
+def list_public_posting_communities(
+    state_code: str = Query(min_length=2, max_length=12),
+    lga_code: str = Query(min_length=2, max_length=16),
+    db: Session = Depends(get_db),
+):
+    """Return active posting destinations for an explicitly selected State and LGA."""
+    lga = db.query(LocalGovernmentArea).filter(
+        LocalGovernmentArea.code == lga_code.strip().upper(),
+        LocalGovernmentArea.state_code == state_code.strip().upper(),
+    ).first()
+    if lga is None:
+        raise HTTPException(status_code=404, detail="LGA not found in the selected state")
+    rows = (
+        db.query(Community, Ward)
+        .join(Ward, Ward.code == Community.ward_code)
+        .filter(Community.is_active.is_(True), Ward.is_active.is_(True), Ward.lga_code == lga.code)
+        .order_by(Community.name.asc())
+        .all()
+    )
+    return [{"code": community.code, "name": community.name, "ward_name": ward.name, "lga_code": lga.code}
+            for community, ward in rows]
 
 
 @router.get("/{community_code}/membership")
@@ -331,7 +374,6 @@ def create_community_post(
     actor: User = Depends(get_current_user),
 ):
     community = _community_or_404(db, community_code)
-    _require_membership(db, community.code, actor.id)
     if payload.is_announcement and actor.role not in ANNOUNCEMENT_ROLES:
         raise HTTPException(status_code=403, detail="Only authorised government staff can publish community announcements")
     post = CommunityPost(
@@ -489,7 +531,7 @@ def upload_community_image(
     db: Session = Depends(get_db), actor: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, actor.id)
+    _require_post_author(post, actor.id)
     if is_production_environment() and not storage_is_production_ready():
         raise HTTPException(status_code=503, detail="Community image uploads require private durable storage and malware scanning.")
     data = file.file.read(MAX_IMAGE_BYTES + 1)
@@ -553,7 +595,6 @@ def list_community_images(
     post_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, _.id)
     return db.query(CommunityPostImage).filter(
         CommunityPostImage.post_id == post_id
     ).order_by(CommunityPostImage.created_at.asc()).all()
@@ -565,7 +606,6 @@ def download_community_image(
     db: Session = Depends(get_db), _: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, _.id)
     image = db.query(CommunityPostImage).filter(
         CommunityPostImage.id == image_id, CommunityPostImage.post_id == post_id
     ).first()
@@ -687,7 +727,7 @@ def upload_community_video(
     db: Session = Depends(get_db), actor: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, actor.id)
+    _require_post_author(post, actor.id)
     if is_production_environment() and not storage_is_production_ready():
         raise HTTPException(status_code=503, detail="Community video uploads require private durable storage and malware scanning.")
     data = file.file.read(MAX_VIDEO_BYTES + 1)
@@ -751,7 +791,6 @@ def list_community_attachments(
     post_id: int, db: Session = Depends(get_db), actor: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, actor.id)
     return db.query(CommunityPostAttachment).filter(
         CommunityPostAttachment.post_id == post_id
     ).order_by(CommunityPostAttachment.created_at.asc()).all()
@@ -763,7 +802,6 @@ def download_community_attachment(
     db: Session = Depends(get_db), actor: User = Depends(get_current_user),
 ):
     post = _post_or_404(db, post_id)
-    _require_membership(db, post.community_code, actor.id)
     attachment = db.query(CommunityPostAttachment).filter(
         CommunityPostAttachment.id == attachment_id, CommunityPostAttachment.post_id == post_id
     ).first()
