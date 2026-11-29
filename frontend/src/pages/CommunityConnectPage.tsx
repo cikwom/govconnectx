@@ -22,6 +22,7 @@ export default function CommunityConnectPage() {
   const [lgaCode, setLgaCode] = useState("");
   const [query, setQuery] = useState("");
   const [posts, setPosts] = useState<PublicCommunityFeedPost[]>([]);
+  const [error, setError] = useState("");
   const [loadingStates, setLoadingStates] = useState(true);
   const [loadingLgas, setLoadingLgas] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
@@ -34,7 +35,9 @@ export default function CommunityConnectPage() {
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => () => media.forEach(item => URL.revokeObjectURL(item.previewUrl)), [media]);
+  const mediaRef = useRef<DraftMedia[]>([]);
+  useEffect(() => { mediaRef.current = media; }, [media]);
+  useEffect(() => () => mediaRef.current.forEach(item => URL.revokeObjectURL(item.previewUrl)), []);
 
   useEffect(() => {
     let active = true;
@@ -43,8 +46,6 @@ export default function CommunityConnectPage() {
       .finally(() => { if (active) setLoadingStates(false); });
     return () => { active = false; };
   }, []);
-
-  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
