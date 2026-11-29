@@ -611,7 +611,11 @@ def download_community_image(
     ).first()
     if image is None:
         raise HTTPException(status_code=404, detail="Community image not found")
-    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "public, max-age=300",
+        "Content-Disposition": f'inline; filename="{image.original_filename}"',
+    }
     if image.storage_backend == "s3":
         try:
             obj = read_object(image.storage_key)
@@ -807,7 +811,11 @@ def download_community_attachment(
     ).first()
     if attachment is None:
         raise HTTPException(status_code=404, detail="Community attachment not found")
-    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "public, max-age=300",
+        "Content-Disposition": f'inline; filename="{attachment.original_filename}"',
+    }
     if attachment.storage_backend == "s3":
         try:
             obj = read_object(attachment.storage_key)
