@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.security import hash_password
 from app.database import Base, get_db
 from app.main import app
-from app.models.location import Community, Ward
+from app.models.location import Community, LocalGovernmentArea, Ward
 from app.models.user import User
 from app.models.report import Report
 from app.models.report_attachment import ReportAttachment
@@ -51,6 +51,7 @@ class CommunitySpaceApiTests(unittest.TestCase):
         db.flush()
         db.add(Community(code=self.community_code, name="Test Community", ward_code=ward_code, is_active=True))
         db.commit()
+        self.state_code = db.query(LocalGovernmentArea).filter(LocalGovernmentArea.code == "NG025011").first().state_code
         db.close()
 
     def create_user(self, role, join=True):
@@ -229,7 +230,7 @@ class CommunitySpaceApiTests(unittest.TestCase):
                 files={"file": ("other.jpg", image_bytes, "image/jpeg")},
             )
             self.assertEqual(denied_upload.status_code, 403)
-            feed = self.client.get("/api/v1/community-spaces/public-feed?state_code=NG025&lga_code=NG025011")
+            feed = self.client.get(f"/api/v1/community-spaces/public-feed?state_code={self.state_code}&lga_code=NG025011")
             self.assertEqual(feed.status_code, 200)
             matching = next(item for item in feed.json() if item["id"] == post_id)
             self.assertEqual(len(matching["images"]), 1)
@@ -237,12 +238,12 @@ class CommunitySpaceApiTests(unittest.TestCase):
 
     def test_public_posting_destinations_are_scoped_to_selected_state_and_lga(self):
         response = self.client.get(
-            "/api/v1/community-spaces/public-communities?state_code=NG025&lga_code=NG025011"
+            f"/api/v1/community-spaces/public-communities?state_code={self.state_code}&lga_code=NG025011"
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn(self.community_code, [item["code"] for item in response.json()])
         invalid = self.client.get(
-            "/api/v1/community-spaces/public-communities?state_code=NG001&lga_code=NG025011"
+            f"/api/v1/community-spaces/public-communities?state_code=NG001&lga_code=NG025011"
         )
         self.assertEqual(invalid.status_code, 404)
 
