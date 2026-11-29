@@ -471,7 +471,10 @@ def list_post_comments(
         CommunityPostComment.post_id == post_id, CommunityPostComment.is_hidden.is_(False)
     ).order_by(CommunityPostComment.created_at.asc(), CommunityPostComment.id.asc()).all()
     return [{"id": item.id, "post_id": item.post_id, "author_user_id": item.author_user_id,
-             "author": item.author_user, "body": item.body, "created_at": item.created_at} for item in comments]
+             "author": item.author_user, "body": item.body, "parent_comment_id": item.parent_comment_id,
+             "reply_count": db.query(CommunityPostComment).filter(
+                 CommunityPostComment.parent_comment_id == item.id, CommunityPostComment.is_hidden.is_(False)
+             ).count(), "created_at": item.created_at} for item in comments]
 
 
 @router.post("/posts/{post_id}/comments", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
@@ -483,7 +486,15 @@ def create_post_comment(
     body = payload.body.strip()
     if not body:
         raise HTTPException(status_code=422, detail="Comment cannot be empty")
-    comment = CommunityPostComment(post_id=post.id, author_user_id=actor.id, body=body)
+    parent_id = payload.parent_comment_id
+    if parent_id is not None:
+        parent = db.query(CommunityPostComment).filter(
+            CommunityPostComment.id == parent_id, CommunityPostComment.post_id == post.id,
+            CommunityPostComment.is_hidden.is_(False), CommunityPostComment.parent_comment_id.is_(None),
+        ).first()
+        if parent is None:
+            raise HTTPException(status_code=404, detail="Parent comment not found")
+    comment = CommunityPostComment(post_id=post.id, author_user_id=actor.id, body=body, parent_comment_id=parent_id)
     db.add(comment)
     db.flush()
     record_audit_event(
@@ -495,7 +506,8 @@ def create_post_comment(
     db.refresh(comment)
     community_live_connections.broadcast_sync(post.community_code, {"type": "comment_created", "post_id": post.id, "comment_id": comment.id})
     return {"id": comment.id, "post_id": post.id, "author_user_id": actor.id,
-            "author": actor, "body": comment.body, "created_at": comment.created_at}
+            "author": actor, "body": comment.body, "parent_comment_id": comment.parent_comment_id,
+            "reply_count": 0, "created_at": comment.created_at}
 
 
 @router.post("/posts/{post_id}/like")
