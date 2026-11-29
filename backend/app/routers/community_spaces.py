@@ -592,7 +592,7 @@ def upload_community_image(
 
 @router.get("/posts/{post_id}/images", response_model=list[ImageResponse])
 def list_community_images(
-    post_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user),
+    post_id: int, db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
     return db.query(CommunityPostImage).filter(
@@ -603,7 +603,7 @@ def list_community_images(
 @router.get("/posts/{post_id}/images/{image_id}")
 def download_community_image(
     post_id: int, image_id: int,
-    db: Session = Depends(get_db), _: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
     image = db.query(CommunityPostImage).filter(
@@ -788,7 +788,7 @@ def upload_community_video(
 
 @router.get("/posts/{post_id}/attachments", response_model=list[CommunityAttachmentResponse])
 def list_community_attachments(
-    post_id: int, db: Session = Depends(get_db), actor: User = Depends(get_current_user),
+    post_id: int, db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
     return db.query(CommunityPostAttachment).filter(
@@ -799,7 +799,7 @@ def list_community_attachments(
 @router.get("/posts/{post_id}/attachments/{attachment_id}")
 def download_community_attachment(
     post_id: int, attachment_id: int,
-    db: Session = Depends(get_db), actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
     attachment = db.query(CommunityPostAttachment).filter(
