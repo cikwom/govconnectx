@@ -431,6 +431,7 @@ def get_public_community_post(
         "state_code": state.code,
         "state_name": state.name,
         "lga_code": lga.code,
+        **_post_media_summary(db, post.id),
         "lga_name": lga.name,
     }
 
