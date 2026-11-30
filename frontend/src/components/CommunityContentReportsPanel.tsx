@@ -9,7 +9,7 @@ export default function CommunityContentReportsPanel() {
   const [note, setNote] = useState<Record<number, string>>({});
 
   async function load() {
-    try { const result = await api.communityContentReports(); setItems(result.items); setError(""); }
+    try { const result = await api.communityContentReports(); setItems(result.items ?? []); setError(""); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load community reports."); }
   }
   useEffect(() => { void load(); }, []);
