@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import asyncio
 import hashlib
 import os
@@ -9,7 +9,6 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import jwt
@@ -117,9 +116,6 @@ MODERATOR_ROLES = {"department_admin", "supervisor", "system_admin"}
 MAX_IMAGE_BYTES = max(1, int(os.getenv("COMMUNITY_IMAGE_MAX_BYTES", str(10 * 1024 * 1024))))
 MAX_VIDEO_BYTES = max(1, int(os.getenv("COMMUNITY_VIDEO_MAX_BYTES", str(50 * 1024 * 1024))))
 MAX_POST_MEDIA = 4
-POST_RATE_WINDOW = timedelta(minutes=10)
-MAX_POSTS_PER_WINDOW = 4
-MAX_COMMENTS_PER_WINDOW = 8
 
 
 class PostCreate(BaseModel):
@@ -206,16 +202,6 @@ def _membership_or_none(db: Session, community_code: str, user_id: int):
 def _require_membership(db: Session, community_code: str, user_id: int):
     if _membership_or_none(db, community_code, user_id) is None:
         raise HTTPException(status_code=403, detail="Join this community before posting, commenting, or sharing evidence")
-
-
-def _enforce_community_rate_limit(db: Session, model, user_id: int, limit: int, label: str, body: str):
-    """Bound repeated community publishing without penalising normal conversation."""
-    cutoff = datetime.now(timezone.utc) - POST_RATE_WINDOW
-    recent = db.query(model).filter(model.author_user_id == user_id, model.created_at >= cutoff)
-    if recent.count() >= limit:
-        raise HTTPException(status_code=429, detail=f"You have reached the {label} limit. Please wait a few minutes before posting again.")
-    if recent.filter(func.lower(model.body) == body.lower()).first() is not None:
-        raise HTTPException(status_code=429, detail="You recently published the same text. Please avoid repeated messages.")
 
 
 def _post_or_404(db: Session, post_id: int) -> CommunityPost:
@@ -420,7 +406,6 @@ def create_community_post(
     )
     if not post.body:
         raise HTTPException(status_code=422, detail="Post text cannot be empty")
-    _enforce_community_rate_limit(db, CommunityPost, actor.id, MAX_POSTS_PER_WINDOW, "community post", post.body)
     db.add(post)
     db.flush()
     record_audit_event(
@@ -501,7 +486,6 @@ def create_post_comment(
     body = payload.body.strip()
     if not body:
         raise HTTPException(status_code=422, detail="Comment cannot be empty")
-    _enforce_community_rate_limit(db, CommunityPostComment, actor.id, MAX_COMMENTS_PER_WINDOW, "comment", body)
     parent_id = payload.parent_comment_id
     if parent_id is not None:
         parent = db.query(CommunityPostComment).filter(
