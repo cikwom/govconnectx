@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import { useAuth } from "../state/AuthContext";
+import CommunityContentReportsPanel from "../components/CommunityContentReportsPanel";
 import type { GeographicState, LocalGovernmentArea, PublicCommunityFeedPost } from "../types/api";
 
 type PostingCommunity = { code: string; name: string; ward_name: string; lga_code: string };
@@ -252,5 +253,6 @@ export default function CommunityConnectPage() {
         <section className="x-sidebar-card x-sidebar-highlight"><span className="eyebrow">LOCAL VOICES</span><h2>Every neighbourhood has a story.</h2><p>Stay informed about what is happening across your state and local government area.</p><Link to="/community-services">Explore community services →</Link></section>
       </aside>
     </div>
+    {user && ["department_admin", "supervisor", "system_admin"].includes(user.role) && <CommunityContentReportsPanel />}
   </main>;
 }

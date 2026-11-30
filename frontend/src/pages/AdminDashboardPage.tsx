@@ -6,6 +6,7 @@ import GeographicOperationsPanel from "../components/GeographicOperationsPanel";
 import AuditLogPanel from "../components/AuditLogPanel";
 import NotificationDeliveryPanel from "../components/NotificationDeliveryPanel";
 import CommunityModerationPanel from "../components/CommunityModerationPanel";
+import CommunityContentReportsPanel from "../components/CommunityContentReportsPanel";
 import GeographicDirectoryPanel from "../components/GeographicDirectoryPanel";
 import GeographicBulkImportPanel from "../components/GeographicBulkImportPanel";
 import StaffInvitationPanel from "../components/StaffInvitationPanel";
@@ -297,6 +298,7 @@ export default function AdminDashboardPage() {
     <NotificationDeliveryPanel />
     <AuditLogPanel />
     <CommunityModerationPanel />
+    <CommunityContentReportsPanel />
     <GeographicDirectoryPanel />
     <GeographicBulkImportPanel />
 

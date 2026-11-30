@@ -83,6 +83,8 @@ export interface HistoryItem { id: number; report_id: number; changed_by_user_id
 export interface CommentItem { id: number; report_id: number; author_user_id: number; body: string; is_internal: boolean; created_at: string }
 export interface ReportAttachment { id: number; report_id: number; uploaded_by_user_id: number; original_filename: string; content_type: string; size_bytes: number; sha256: string; created_at: string }
 
+export interface CommunityContentReportItem { id: number; target_type: "post" | "comment"; target_id: number; target_body: string; target_author: string; community_code: string | null; reporter: string; reason: string; details: string | null; status: string; created_at: string; moderator_note: string | null }
+
 export interface PublicCommunityMedia { id: number; content_type: string; original_filename: string }
 export interface PublicCommunityFeedPost extends CommunityPost { state_code: string; state_name: string; lga_code: string; lga_name: string; images?: PublicCommunityMedia[]; attachments?: PublicCommunityMedia[] }
 export interface PublicCommunityPostDetail extends PublicCommunityFeedPost {}

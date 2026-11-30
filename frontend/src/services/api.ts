@@ -1,5 +1,5 @@
 import type {
-  AuthResponse, CommentItem, CommunityPost, CommunityPostAttachment, CommunityPostComment, CommunityPostImage, CommunityChatMessage, CreateReportPayload, GeographicState, HistoryItem,
+  AuthResponse, CommentItem, CommunityContentReportItem, CommunityPost, CommunityPostAttachment, CommunityPostComment, CommunityPostImage, CommunityChatMessage, CreateReportPayload, GeographicState, HistoryItem,
   Community, GeographicWard, LocalGovernmentArea, PublicCommunityFeedPost, PublicCommunityPostDetail, RegisterPayload, Report, ReportAttachment, User,
 } from "../types/api";
 
@@ -104,6 +104,9 @@ export const api = {
   communityMembership: (communityCode: string) => request<{ community_code: string; is_member: boolean; joined_at: string | null }>(`/community-spaces/${encodeURIComponent(communityCode)}/membership`),
   joinCommunity: (communityCode: string) => request<{ community_code: string; is_member: boolean; joined_at: string }>(`/community-spaces/${encodeURIComponent(communityCode)}/membership`, { method: "POST" }),
   leaveCommunity: (communityCode: string) => request<{ community_code: string; is_member: boolean }>(`/community-spaces/${encodeURIComponent(communityCode)}/membership`, { method: "DELETE" }),
+  reportCommunityContent: (target_type: "post" | "comment", target_id: number, reason: string, details?: string) => request<{ id: number; status: string; message: string }>("/community-moderation/reports", { method: "POST", body: JSON.stringify({ target_type, target_id, reason, details }) }),
+  communityContentReports: (status = "open") => request<{ items: CommunityContentReportItem[] }>(`/community-moderation/reports?status=${encodeURIComponent(status)}`),
+  reviewCommunityContentReport: (id: number, status: "actioned" | "dismissed", moderator_note: string) => request<{ id: number; status: string; target_hidden: boolean }>(`/community-moderation/reports/${id}`, { method: "PATCH", body: JSON.stringify({ status, moderator_note }) }),
   convertCommunityPostToReport: (postId: number, payload: { title?: string; category: string; address: string }) => request<{ report_id: number; title: string; status: string; location: string; community_code: string }>(`/community-spaces/posts/${postId}/convert-to-report`, { method: "POST", body: JSON.stringify(payload) }),
   communityPostAttachments: (postId: number) => request<CommunityPostAttachment[]>(`/community-spaces/posts/${postId}/attachments`),
   uploadCommunityPostAttachment: (postId: number, file: File) => { const form = new FormData(); form.append("file", file); return request<CommunityPostAttachment>(`/community-spaces/posts/${postId}/attachments`, { method: "POST", body: form }); },

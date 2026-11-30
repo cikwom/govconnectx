@@ -56,6 +56,20 @@ export default function CommunityPostDetailPage() {
     }
   }
 
+  async function reportContent(targetType: "post" | "comment", targetId: number) {
+    if (!user) { window.location.assign("/login"); return; }
+    const reason = window.prompt("Why are you reporting this content? Enter: spam, harassment, misinformation, inappropriate, personal_information, or other");
+    if (!reason) return;
+    const details = window.prompt("Add optional context for the moderation team (or leave blank):") ?? "";
+    try {
+      const result = await api.reportCommunityContent(targetType, targetId, reason.trim(), details);
+      setNotice(result.message);
+      setError("");
+    } catch (reasonError) {
+      setError(reasonError instanceof Error ? reasonError.message : "The report could not be submitted.");
+    }
+  }
+
   async function toggleLike() {
     if (!post) return;
     if (!user) { window.location.assign("/login"); return; }
@@ -88,6 +102,7 @@ export default function CommunityPostDetailPage() {
         <h1>{post.author.full_name}</h1>
         <p className="x-post-location">{post.lga_name}, {post.state_name} · {new Date(post.created_at).toLocaleString()}</p>
         <p className="x-post-detail-body">{post.body}</p>
+        {user && <button type="button" className="x-reply-trigger" onClick={() => void reportContent("post", post.id)}>Report post</button>}
         <div className="x-feed-actions x-post-engagement"><button type="button" onClick={toggleLike} aria-pressed={Boolean(post.viewer_has_liked)}>{post.viewer_has_liked ? "♥ Liked" : "♡ Like"} · {post.like_count ?? 0}</button><span>{post.comment_count} comments</span><button type="button" onClick={sharePost} disabled={sharing}>{sharing ? "Sharing…" : "↗ Share"} · {post.share_count ?? 0}</button></div>
         {((post.images?.length ?? 0) + (post.attachments?.length ?? 0)) > 0 && <div className="x-feed-media x-post-detail-media">
           {post.images?.map(image => <img key={image.id} src={api.communityPostMediaUrl(post.id, "images", image.id)} alt={image.original_filename} />)}
@@ -96,7 +111,7 @@ export default function CommunityPostDetailPage() {
       </article>
       <section className="x-comments-card" aria-labelledby="comments-heading">
         <h2 id="comments-heading">Comments ({comments.length})</h2>
-        {comments.filter(comment => !comment.parent_comment_id).length ? <div className="x-comments-list">{comments.filter(comment => !comment.parent_comment_id).map(comment => <article className="x-comment-item" key={comment.id}><div className="x-comment-meta"><strong>{comment.author.full_name}</strong><span>{new Date(comment.created_at).toLocaleString()}</span></div><p>{comment.body}</p><button type="button" className="x-reply-trigger" onClick={() => { setReplyTo(comment.id); setBody(""); }}>Reply · {comment.reply_count ?? comments.filter(reply => reply.parent_comment_id === comment.id).length}</button><div className="x-comment-replies">{comments.filter(reply => reply.parent_comment_id === comment.id).map(reply => <article className="x-comment-item x-comment-reply" key={reply.id}><div className="x-comment-meta"><strong>{reply.author.full_name}</strong><span>{new Date(reply.created_at).toLocaleString()}</span></div><p>{reply.body}</p></article>)}</div></article>)}</div> : <p className="muted">No comments yet. Start a helpful conversation.</p>}
+        {comments.filter(comment => !comment.parent_comment_id).length ? <div className="x-comments-list">{comments.filter(comment => !comment.parent_comment_id).map(comment => <article className="x-comment-item" key={comment.id}><div className="x-comment-meta"><strong>{comment.author.full_name}</strong><span>{new Date(comment.created_at).toLocaleString()}</span></div><p>{comment.body}</p>{user && <button type="button" className="x-reply-trigger" onClick={() => void reportContent("comment", comment.id)}>Report comment</button>}<button type="button" className="x-reply-trigger" onClick={() => { setReplyTo(comment.id); setBody(""); }}>Reply · {comment.reply_count ?? comments.filter(reply => reply.parent_comment_id === comment.id).length}</button><div className="x-comment-replies">{comments.filter(reply => reply.parent_comment_id === comment.id).map(reply => <article className="x-comment-item x-comment-reply" key={reply.id}><div className="x-comment-meta"><strong>{reply.author.full_name}</strong><span>{new Date(reply.created_at).toLocaleString()}</span></div><p>{reply.body}</p>{user && <button type="button" className="x-reply-trigger" onClick={() => void reportContent("comment", reply.id)}>Report reply</button>}</article>)}</div></article>)}</div> : <p className="muted">No comments yet. Start a helpful conversation.</p>}
         {user ? <form className="x-comment-form" onSubmit={submitComment}>
           <label htmlFor="community-comment">{replyTo ? "Write a reply" : "Add your comment"}</label>
           {replyTo && <p className="muted">Replying to a comment. <button type="button" onClick={() => setReplyTo(null)}>Cancel reply</button></p>}
