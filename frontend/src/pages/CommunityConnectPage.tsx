@@ -193,7 +193,7 @@ export default function CommunityConnectPage() {
             <button className={lga.code === lgaCode ? "x-lga-card selected" : "x-lga-card"} type="button" onClick={() => setLgaCode(lga.code)}>
               <span className="x-lga-avatar">{lga.name.slice(0, 1).toUpperCase()}</span><span className="x-lga-copy"><strong>{lga.name}</strong><small>{selectedState?.name} · Public feed</small></span><span className="x-lga-open">{lga.code === lgaCode ? "Viewing feed" : "View feed"} <b>→</b></span>
             </button>
-            <button className="x-lga-open" type="button" onClick={() => navigate(`/community-chat/LGA-${lga.code}`)}>{lga.name} Open discussion</button>
+            <button className="x-lga-open" type="button" onClick={() => navigate(`/community-chat/LGA-${lga.code}`)}>{lga.name} · Optional live chat →</button>
           </div>)}</div>}
         </section>}
 
