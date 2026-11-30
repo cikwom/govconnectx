@@ -67,7 +67,7 @@ test("LGA live chat is optional, separate from public posts, and refreshes its o
   await expect(page.getByRole("link", { name: /Back to public Community Connect/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Join LGA chat" }).click();
-  await expect(page.getByText("Live")).toBeVisible();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
   await expect.poll(() => lgaMessageReads).toBe(1);
 
   liveSocket?.send(JSON.stringify({ type: "chat_message_created", message_id: 7 }));
