@@ -19,6 +19,11 @@ class ContentReportCreate(BaseModel):
     reason: str = Field(min_length=2, max_length=40)
     details: str | None = Field(default=None, max_length=1000)
 
+class ContentModerationUpdate(BaseModel):
+    is_hidden: bool
+    reason: str = Field(min_length=5, max_length=500)
+
+
 class ReportReview(BaseModel):
     status: str = Field(pattern="^(actioned|dismissed)$")
     moderator_note: str = Field(min_length=5, max_length=1000)
@@ -107,3 +112,21 @@ def review_community_content_report(report_id: int, payload: ReportReview, db: S
         details={"report_id": report.id, "decision": payload.status, "note": report.moderator_note})
     db.commit()
     return {"id": report.id, "status": report.status, "target_hidden": payload.status == "actioned"}
+
+
+@router.patch("/comments/{comment_id}/moderation")
+def moderate_community_comment(comment_id: int, payload: ContentModerationUpdate,
+    db: Session = Depends(get_db), actor: User = Depends(get_current_user)):
+    _require_moderator(actor)
+    comment = db.query(CommunityPostComment).filter(CommunityPostComment.id == comment_id).first()
+    if comment is None:
+        raise HTTPException(status_code=404, detail="Community comment not found")
+    comment.is_hidden = payload.is_hidden
+    comment.moderated_by_user_id = actor.id
+    comment.moderated_at = datetime.now(timezone.utc)
+    record_audit_event(db, actor_user_id=actor.id, action="community.comment_moderated",
+        entity_type="community_post_comment", entity_id=comment.id,
+        summary="A moderator changed the visibility of a community comment",
+        details={"hidden": payload.is_hidden, "reason": payload.reason.strip(), "post_id": comment.post_id})
+    db.commit()
+    return {"id": comment.id, "is_hidden": comment.is_hidden, "moderated_at": comment.moderated_at}

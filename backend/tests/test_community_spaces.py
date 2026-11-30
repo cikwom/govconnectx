@@ -529,6 +529,46 @@ class CommunitySpaceApiTests(unittest.TestCase):
         again = self.client.post(f"/api/v1/community-spaces/posts/{post_id}/share", headers=user)
         self.assertEqual(again.json()["share_count"], 1)
 
+
+    def test_citizen_can_report_public_post_without_membership_and_moderator_can_action_it(self):
+        author = self.create_user("citizen", join=False)
+        post = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "Repeated promotional spam content."})
+        self.assertEqual(post.status_code, 201, post.text)
+        reporter = self.create_user("citizen", join=False)
+        endpoint = "/api/v1/community-moderation/reports"
+        submitted = self.client.post(endpoint, headers=reporter, json={"target_type": "post", "target_id": post.json()["id"], "reason": "spam", "details": "Repeated advertising."})
+        self.assertEqual(submitted.status_code, 201, submitted.text)
+        duplicate = self.client.post(endpoint, headers=reporter, json={"target_type": "post", "target_id": post.json()["id"], "reason": "spam"})
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertEqual(self.client.get(endpoint, headers=reporter).status_code, 403)
+        moderator = self.create_user("department_admin", join=False)
+        queue = self.client.get(endpoint, headers=moderator)
+        self.assertEqual(queue.status_code, 200, queue.text)
+        reviewed = self.client.patch(endpoint + f"/{submitted.json()['id']}", headers=moderator, json={"status": "actioned", "moderator_note": "Confirmed spam; hidden from public feeds."})
+        self.assertEqual(reviewed.status_code, 200, reviewed.text)
+        self.assertTrue(reviewed.json()["target_hidden"])
+        self.assertEqual(self.client.get(f"/api/v1/community-spaces/posts/{post.json()['id']}").status_code, 404)
+
+    def test_comment_report_can_be_dismissed_without_hiding_content(self):
+        author = self.create_user("citizen", join=False)
+        post = self.client.post(f"/api/v1/community-spaces/{self.community_code}/posts", headers=author, json={"body": "Community update."}).json()
+        comment = self.client.post(f"/api/v1/community-spaces/posts/{post['id']}/comments", headers=author, json={"body": "Helpful information."}).json()
+        reporter = self.create_user("citizen", join=False)
+        endpoint = "/api/v1/community-moderation/reports"
+        submitted = self.client.post(endpoint, headers=reporter, json={"target_type": "comment", "target_id": comment["id"], "reason": "other"})
+        self.assertEqual(submitted.status_code, 201, submitted.text)
+        moderator = self.create_user("supervisor", join=False)
+        dismissed = self.client.patch(endpoint + f"/{submitted.json()['id']}", headers=moderator, json={"status": "dismissed", "moderator_note": "Reviewed; no policy breach found."})
+        self.assertEqual(dismissed.status_code, 200, dismissed.text)
+        comments = self.client.get(f"/api/v1/community-spaces/posts/{post['id']}/comments")
+        self.assertEqual(len(comments.json()), 1)
+
+    def test_community_post_rate_limit_rejects_flooding(self):
+        headers = self.create_user("citizen", join=False)
+        endpoint = f"/api/v1/community-spaces/{self.community_code}/posts"
+        statuses = [self.client.post(endpoint, headers=headers, json={"body": f"Distinct community update number {number}"}).status_code for number in range(1, 6)]
+        self.assertEqual(statuses, [201, 201, 201, 201, 429])
+
 if __name__ == "__main__":
     unittest.main()
 
