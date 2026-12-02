@@ -240,7 +240,7 @@ test("mobile signed-in navigation is horizontally reachable and keeps touch targ
   await page.getByLabel("Email address").fill("citizen@example.test");
   await page.getByLabel("Password").fill("StrongTestPassword123");
   await page.getByRole("button", { name: /Sign in to GovConnect/ }).click();
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/dashboard$/);
 
   const navigation = page.locator(".topbar-user");
   await expect(navigation).toBeVisible();
