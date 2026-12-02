@@ -22,7 +22,7 @@ function formatPostTime(value: string) {
   ];
   const absoluteSeconds = Math.abs(seconds);
   if (absoluteSeconds >= 7 * 86400) return date.toLocaleDateString();
-  const [unitSize, unit] = units.filter(([size]) => absoluteSeconds >= size).at(-1) ?? units[0];
+  const [unitSize, unit] = [...units].reverse().find(([size]) => absoluteSeconds >= size) ?? units[0];
   return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(seconds / unitSize), unit);
 }
 
