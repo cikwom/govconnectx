@@ -35,7 +35,7 @@ export default function AppShell() {
           {user && <NavLink className="admin-nav-link" to="/community-services">{t("Community services")}</NavLink>}
           {staffUser && <NavLink className="admin-nav-link" to="/agency">{t("Agency operations")}</NavLink>}
           {user?.role === "system_admin" && <NavLink className="admin-nav-link" to="/admin">{t("Command Centre")}</NavLink>}
-          {user && <NavLink className="admin-nav-link notification-nav-link" to="/notifications">{t("Notifications")}{unreadNotifications > 0 && <span className="notification-count" aria-label={`${unreadNotifications} unread notifications`}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</NavLink>}
+          {user && <NavLink className="admin-nav-link notification-nav-link" to="/notifications">{"Notifications"}{unreadNotifications > 0 && <span className="notification-count" aria-label={`${unreadNotifications} unread notifications`}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</NavLink>}
           {user && <NavLink className="admin-nav-link" to="/preferences">{t("Preferences")}</NavLink>}
           <LanguageSelector />
           <ThemeToggle />
