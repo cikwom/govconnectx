@@ -12,6 +12,20 @@ const MAX_ATTACHMENTS = 4;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
+function formatPostTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  if (Math.abs(seconds) < 60) return "just now";
+  const units: [number, Intl.RelativeTimeFormatUnit][] = [
+    [60, "minute"], [3600, "hour"], [86400, "day"],
+  ];
+  const absoluteSeconds = Math.abs(seconds);
+  if (absoluteSeconds >= 7 * 86400) return date.toLocaleDateString();
+  const [unitSize, unit] = units.filter(([size]) => absoluteSeconds >= size).at(-1) ?? units[0];
+  return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(seconds / unitSize), unit);
+}
+
 export default function CommunityConnectPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -190,12 +204,12 @@ export default function CommunityConnectPage() {
           <div className="x-section-heading"><div><p className="eyebrow">{lgaCode ? "LOCAL GOVERNMENT AREA FEED" : "STATEWIDE PUBLIC FEED"}</p><h2>{lgaCode ? lgas.find(item => item.code === lgaCode)?.name : selectedState?.name}</h2><p className="muted">Public posts from communities in {lgaCode ? "this LGA" : "this state"}.</p></div><span className="x-count">{lgaCode ? "LGA" : lgas.length + " LGAs"}</span></div>
           <label className="x-search-label" htmlFor="lga-search">Find an LGA feed</label>
           <input id="lga-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search Local Government Areas…" />
-          {loadingLgas ? <p className="muted">Loading LGAs…</p> : <div className="x-lga-list">{visibleLgas.map(lga => <div className="x-lga-card-row" key={lga.code}>
+          {loadingLgas ? <p className="muted" role="status">Loading LGAs…</p> : visibleLgas.length ? <div className="x-lga-list">{visibleLgas.map(lga => <div className="x-lga-card-row" key={lga.code}>
             <button className={lga.code === lgaCode ? "x-lga-card selected" : "x-lga-card"} type="button" onClick={() => setLgaCode(lga.code)}>
               <span className="x-lga-avatar">{lga.name.slice(0, 1).toUpperCase()}</span><span className="x-lga-copy"><strong>{lga.name}</strong><small>{selectedState?.name} · Public feed</small></span><span className="x-lga-open">{lga.code === lgaCode ? "Viewing feed" : "View feed"} <b>→</b></span>
             </button>
             <button className="x-lga-open" type="button" onClick={() => navigate(`/community-chat/LGA-${lga.code}`)}>{lga.name} · Optional live chat →</button>
-          </div>)}</div>}
+          </div>)}</div> : lgas.length ? <p className="muted">No LGAs match “{query.trim()}”. Try another search.</p> : <p className="muted">No LGAs are available for this state yet.</p>}
         </section>}
 
         <section className="x-composer-card" aria-label="Create a community post">
@@ -232,11 +246,11 @@ export default function CommunityConnectPage() {
           {composerNotice && <p className="form-success" role="status">{composerNotice}</p>}
         </section>
 
-        <section className="x-public-feed" aria-label="Public posts" aria-live="polite">
+        <section className="x-public-feed" aria-label="Public posts" aria-live="polite" aria-busy={loadingFeed}>
           <div className="x-feed-heading"><h2>{lgaCode ? "LGA conversations" : "Latest across the state"}</h2><span>{posts.length} posts</span></div>
-          {loadingFeed ? <p className="muted">Loading public posts…</p> : posts.length ? posts.map(post => <article className="x-feed-post" key={post.id}>
+          {loadingFeed ? <p className="muted" role="status">Loading public posts…</p> : posts.length ? posts.map(post => <article className="x-feed-post" key={post.id}>
             <div className="x-feed-avatar">{post.author.full_name.slice(0, 1).toUpperCase()}</div><div className="x-feed-post-body">
-              <div className="x-feed-meta"><strong>{post.author.full_name}</strong><span>{post.lga_name} · {new Date(post.created_at).toLocaleString()}</span></div>
+              <div className="x-feed-meta"><strong>{post.author.full_name}</strong><span>{post.lga_name} · <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()}>{formatPostTime(post.created_at)}</time></span></div>
               {post.is_announcement && <span className="x-announcement-label">Official announcement</span>}
               <Link className="x-feed-post-link" to={`/community-posts/${post.id}`}><p>{post.body}</p></Link>
               {((post.images?.length ?? 0) + (post.attachments?.length ?? 0)) > 0 && <div className="x-feed-media">
