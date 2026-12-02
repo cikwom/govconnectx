@@ -15,9 +15,10 @@ export default function DashboardPage(){
   const{user}=useAuth();
   const[reports,setReports]=useState<Report[]>([]);
   const[loading,setLoading]=useState(true);
+  const[refreshing,setRefreshing]=useState(false);
   const[error,setError]=useState("");
   const[showForm,setShowForm]=useState(false);
-  const load=useCallback(async()=>{setError("");try{setReports(await api.reports())}catch(err){setError(err instanceof Error?err.message:"Could not load reports")}finally{setLoading(false)}},[]);
+  const load=useCallback(async()=>{setError("");setRefreshing(true);try{setReports(await api.reports())}catch(err){setError(err instanceof Error?err.message:"Could not load reports")}finally{setLoading(false);setRefreshing(false)}},[]);
   useEffect(()=>{void load()},[load]);
   const active=reports.filter(r=>!["RESOLVED","REJECTED"].includes(r.status)).length;
   const resolved=reports.filter(r=>r.status==="RESOLVED").length;
@@ -28,9 +29,9 @@ export default function DashboardPage(){
     <section className="welcome-row"><div><p className="eyebrow">{t("Citizen Dashboard")}</p><h1>{t("Good day")}, {user?.full_name.split(" ")[0]}.</h1><p className="muted">{t("Here’s an overview of the reports connected to your account.")}</p></div><button className="button button-primary" onClick={()=>setShowForm(v=>!v)}>{showForm?t("Close form"):`+ ${t("Submit a report")}`}</button></section>
     <section className="stat-grid"><Stat label={t("Total reports")} value={reports.length} hint={t("Reports in your account")}/><Stat label={t("In progress")} value={active} hint={t("Awaiting action or review")}/><Stat label={t("Resolved")} value={resolved} hint={t("Marked as resolved")}/></section>
     {showForm&&<ReportForm onSubmit={submit} onCancel={()=>setShowForm(false)}/>}
-    <section className="panel"><div className="panel-heading"><div><h2>{t("Your reports")}</h2><p className="muted">{t("Open a report to see its details, updates, and evidence.")}</p></div><button className="button button-quiet button-small" onClick={()=>void load()}>{t("Refresh")}</button></div>
-      {error&&<p className="form-error" role="alert">{error}</p>}
-      {loading?<div className="empty-state">{t("Loading your reports…")}</div>:reports.length===0?<div className="empty-state"><div className="empty-icon">＋</div><h3>{t("No reports yet")}</h3><p>{t("When you submit a community issue, it will appear here.")}</p><button className="button button-primary" onClick={()=>setShowForm(true)}>{t("Submit your first report")}</button></div>:<div className="report-list">{reports.map(r=><Link className="report-row report-row-link" to={`/reports/${r.id}`} key={r.id}><div className="report-symbol">{r.category.slice(0,1).toUpperCase()}</div><div className="report-main"><div className="report-title-line"><h3>{r.title}</h3><span className={`status-badge status-${r.status.toLowerCase()}`}>{t(r.status)}</span></div><p>{r.category} · {r.address||(r.latitude!=null&&r.longitude!=null?`${r.latitude.toFixed(3)}, ${r.longitude.toFixed(3)}`:"Location description provided")}</p><small>Submitted {formatDate.format(new Date(r.created_at))} · Report #{r.id}</small></div><span className="report-open">{t("View details")} →</span></Link>)}</div>}
+    <section className="panel" aria-busy={loading||refreshing}><div className="panel-heading"><div><h2>{t("Your reports")}</h2><p className="muted">{t("Open a report to see its details, updates, and evidence.")}</p></div><button className="button button-quiet button-small" onClick={()=>void load()} disabled={refreshing}>{refreshing?t("Loading…"):t("Refresh")}</button></div>
+      {error&&<div className="form-error" role="alert"><p>{error}</p><button className="button button-quiet button-small" onClick={()=>void load()} disabled={refreshing}>{t("Refresh")}</button></div>}
+      {loading?<div className="empty-state" role="status" aria-live="polite">{t("Loading your reports…")}</div>:reports.length===0?<div className="empty-state"><div className="empty-icon">＋</div><h3>{t("No reports yet")}</h3><p>{t("When you submit a community issue, it will appear here.")}</p><button className="button button-primary" onClick={()=>setShowForm(true)}>{t("Submit your first report")}</button></div>:<div className="report-list">{reports.map(r=><Link className="report-row report-row-link" to={`/reports/${r.id}`} key={r.id}><div className="report-symbol">{r.category.slice(0,1).toUpperCase()}</div><div className="report-main"><div className="report-title-line"><h3>{r.title}</h3><span className={`status-badge status-${r.status.toLowerCase()}`}>{t(r.status)}</span></div><p>{r.category} · {r.address||(r.latitude!=null&&r.longitude!=null?`${r.latitude.toFixed(3)}, ${r.longitude.toFixed(3)}`:"Location description provided")}</p><small>Submitted {formatDate.format(new Date(r.created_at))} · Report #{r.id}</small></div><span className="report-open">{t("View details")} →</span></Link>)}</div>}
     </section>
   </>;
 }
