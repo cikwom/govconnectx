@@ -76,6 +76,7 @@ test("signed-in citizen can preview and publish a photo to the public LGA feed w
 
   await expect(page.getByText("Your community update has been published.")).toBeVisible();
   await expect(page.getByText("A damaged streetlight beside the market needs attention.")).toBeVisible();
+  await expect(page.locator("time[datetime=\"2026-11-29T12:00:00Z\"]")).toContainText(/day|yesterday/);
   expect(uploads).toEqual(["image"]);
 });
 
