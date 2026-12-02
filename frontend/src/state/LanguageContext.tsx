@@ -78,6 +78,8 @@ const dictionaries: Record<Language, Dictionary> = {
     "No geographic restriction": "No geographic restriction",
     "Local government area": "Local government area",
     "Select LGA (optional)": "Select LGA (optional)",
+    "Retry": "Retry",
+    "No recent platform activity.": "No recent platform activity.",
   },
   ha: {
     "Infrastructure issue": "Matsalar ababen more rayuwa",
@@ -648,6 +650,8 @@ const dictionaries: Record<Language, Dictionary> = {
     "Use your camera or choose a photo from your device. You can submit without a photo.": "Yi amfani da kyamararka ko zaɓi hoto daga na'urarka. Za ka iya aika rahoto ba tare da hoto ba.",
     "Selected report evidence preview": "Duban hoton hujjar rahoto da aka zaɓa",
     "Remove photo": "Cire hoto",
+    "Retry": "Sake gwadawa",
+    "No recent platform activity.": "Babu wani sabon aiki a dandalin kwanan nan.",
   },
   yo: {
     "Infrastructure issue": "Ìṣòro àwọn ohun èlò ìlú",
@@ -1218,6 +1222,8 @@ const dictionaries: Record<Language, Dictionary> = {
     "Use your camera or choose a photo from your device. You can submit without a photo.": "Lo kámẹ́rà rẹ tàbí yan àwòrán láti inú ẹ̀rọ rẹ. O lè fi ìròyìn ránṣẹ́ láìsí àwòrán.",
     "Selected report evidence preview": "Àwòrán àyẹ̀wò ẹ̀rí ìròyìn tí a yàn",
     "Remove photo": "Yọ àwòrán kúrò",
+    "Retry": "Tun gbiyanju",
+    "No recent platform activity.": "Ko si iṣẹ tuntun lori pẹpẹ laipẹ.",
   },
   ig: {
     "Infrastructure issue": "Nsogbu akụrụngwa obodo",
@@ -1787,6 +1793,8 @@ const dictionaries: Record<Language, Dictionary> = {
     "Use your camera or choose a photo from your device. You can submit without a photo.": "Jiri igwefoto gị ma ọ bụ họrọ foto n'ime ngwaọrụ gị. Ị nwere ike izipu mkpesa n'enweghị foto.",
     "Selected report evidence preview": "Nlele foto akaebe mkpesa ahọpụtara",
     "Remove photo": "Wepụ foto",
+    "Retry": "Nwaa ọzọ",
+    "No recent platform activity.": "Enweghị ọrụ ọhụrụ na ikpo okwu n'oge na-adịbeghị anya.",
   },
 
 };
