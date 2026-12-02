@@ -59,6 +59,8 @@ export default function AdminDashboardPage() {
   const [locationReviews, setLocationReviews] = useState<LocationReview[]>([]);
   const [search, setSearch] = useState("");
   const [reportSearch, setReportSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [accountFilter, setAccountFilter] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [filterBusy, setFilterBusy] = useState(false);
@@ -131,6 +133,7 @@ export default function AdminDashboardPage() {
   }
   async function changeAccountStatus(person: AdminUser) {
     const nextActive = !person.is_active;
+    if (!window.confirm(`${t(nextActive ? "Reactivate account" : "Suspend account")}?`)) return;
     const reason = window.prompt(nextActive
       ? t("Enter the reason for reactivating this account (at least 8 characters):")
       : t("Enter the reason for suspending this account (at least 8 characters):"));
@@ -213,14 +216,15 @@ export default function AdminDashboardPage() {
     catch (e) { setError(e instanceof Error ? e.message : t("Report search failed")); }
     finally { setFilterBusy(false); }
   }
-  if (busy) return <div className="screen-state">{t("Loading command centre…")}</div>;
+  const filteredUsers = users.filter(person => (!roleFilter || person.role === roleFilter) && (!accountFilter || (accountFilter === "active" ? person.is_active : !person.is_active)));
+  if (busy) return <div className="screen-state" role="status" aria-live="polite">{t("Loading command centre…")}</div>;
 
   return <div className="admin-page">
     <section className="welcome-row">
       <div><p className="eyebrow">{t("System administration")}</p><h1>{t("Command Centre")}</h1><p className="muted">{t("An operational view of people, reports and activity across GovConnectX.")}</p></div>
       <button className="button button-primary" onClick={() => { setBusy(true); void load(); }}>{t("Refresh data")}</button>
     </section>
-    {error && <p className="form-error admin-error" role="alert">{error}</p>}
+    {error && <div className="form-error admin-error" role="alert"><span>{error}</span>{!overview && <button className="button button-quiet button-small" onClick={() => { setBusy(true); void load(); }}>{t("Retry")}</button>}</div>}
     {notice && <p className="form-success" role="status">{notice}</p>}
 
     {overview && <>
@@ -273,16 +277,16 @@ export default function AdminDashboardPage() {
     <StaffInvitationPanel />
 
     <section className="panel">
-      <div className="panel-heading"><div><h2>{t("People on the platform")}</h2><p className="muted">{t("Account directory and each citizen’s report contribution.")}</p></div><span className="admin-count">{users.length} {t("shown")}</span></div>
-      <form className="admin-search" onSubmit={searchUsers}><input aria-label="Search users" placeholder={t("Search name or email")} value={search} onChange={e => setSearch(e.target.value)} /><button className="button button-quiet button-small" disabled={filterBusy}>{t("Search users")}</button></form>
+      <div className="panel-heading"><div><h2>{t("People on the platform")}</h2><p className="muted">{t("Account directory and each citizen’s report contribution.")}</p></div><span className="admin-count">{filteredUsers.length} {t("shown")}</span></div>
+      <form className="admin-search admin-user-filters" onSubmit={searchUsers}><input aria-label="Search users" placeholder={t("Search name or email")} value={search} onChange={e => setSearch(e.target.value)} /><select aria-label={t("Role")} value={roleFilter} onChange={e => setRoleFilter(e.target.value)}><option value="">{t("Role")}</option>{["citizen", "official", "department_admin", "supervisor", "system_admin"].map(role => <option key={role} value={role}>{t(role.replaceAll("_", " "))}</option>)}</select><select aria-label={t("Account")} value={accountFilter} onChange={e => setAccountFilter(e.target.value)}><option value="">{t("All statuses")}</option><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select><button className="button button-quiet button-small" disabled={filterBusy}>{t("Search users")}</button></form>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{t("User")}</th><th>{t("Role")}</th><th>{t("Department")}</th><th>{t("Reports")}</th><th>{t("Account")}</th><th>{t("Joined")}</th><th>{t("Account actions")}</th></tr></thead><tbody>
-        {users.map(person => <tr key={person.id}><td><strong>{person.full_name}</strong><small>{person.email}</small></td><td><span className="admin-role">{t(person.role.replaceAll("_", " "))}</span></td><td>{["official", "department_admin", "supervisor"].includes(person.role)
+        {filteredUsers.map(person => <tr key={person.id}><td><strong>{person.full_name}</strong><small>{person.email}</small></td><td><span className="admin-role">{t(person.role.replaceAll("_", " "))}</span></td><td>{["official", "department_admin", "supervisor"].includes(person.role)
           ? <select className="admin-department-select" aria-label={`${t("Department")} ${person.full_name}`} value={person.department_id ?? ""} disabled={departmentSavingId === person.id || filterBusy} onChange={event => void changeDepartment(person, event.target.value ? Number(event.target.value) : null)}>
               <option value="">{t("No department")}</option>
               {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
           : <span className="muted">—</span>}</td><td>{person.reports_submitted}</td><td><span className={person.is_active ? "account-active" : "account-inactive"}>{person.is_active ? t("Active") : t("Inactive")}</span></td><td>{dateTime(person.created_at, locale)}</td><td><div className="form-actions"><button className={person.is_active ? "button button-quiet button-small" : "button button-primary button-small"} disabled={filterBusy || person.id === user?.id} title={person.id === user?.id ? t("You cannot suspend your own account") : undefined} onClick={() => void changeAccountStatus(person)}>{person.is_active ? t("Suspend account") : t("Reactivate account")}</button><button className="button button-quiet button-small" disabled={filterBusy || person.id === user?.id} onClick={() => void deleteAccount(person)}>{t("Delete account")}</button></div></td></tr>)}
-      </tbody></table>{users.length === 0 && <p className="empty-state">{t("No users match this search.")}</p>}</div>
+      </tbody></table>{filteredUsers.length === 0 && <p className="empty-state" role="status">{t("No users match this search.")}</p>}</div>
     </section>
 
     <section className="panel">
@@ -292,7 +296,7 @@ export default function AdminDashboardPage() {
         <div className="admin-report-top"><div><strong>#{report.id} · {report.title}</strong><p>{report.category} · {report.address || "Location not provided"}</p></div><span className={`status-badge status-${report.status.toLowerCase()}`}>{report.status.replaceAll("_", " ")}</span></div>
         <p className="admin-reporter">{t("Reported by")} <strong>{report.reporter?.full_name ?? t("Unknown user")}</strong>{report.reporter ? ` · ${report.reporter.email}` : ""} · {dateTime(report.created_at, locale)}</p>
         <p className="admin-description">{report.description}</p>
-      </article>)}{reports.length === 0 && <p className="empty-state">{t("No reports match this search.")}</p>}</div>
+      </article>)}{reports.length === 0 && <p className="empty-state" role="status">{t("No reports match this search.")}</p>}</div>
     </section>
 
     <NotificationDeliveryPanel />
@@ -304,7 +308,7 @@ export default function AdminDashboardPage() {
 
     <section className="panel">
       <div className="panel-heading"><div><h2>{t("Recent platform activity")}</h2><p className="muted">{t("Registrations, report status changes and assignments recorded by the platform.")}</p></div></div>
-      <div className="activity-list">{activity.map(event => <article className="activity-row" key={event.id}><span className="activity-dot" /><div><p><strong>{event.actor}</strong> <span className="admin-role">{t(event.actor_role.replaceAll("_", " "))}</span> {event.description}</p><small>{dateTime(event.created_at, locale)}</small></div></article>)}</div>
+      <div className="activity-list">{activity.map(event => <article className="activity-row" key={event.id}><span className="activity-dot" /><div><p><strong>{event.actor}</strong> <span className="admin-role">{t(event.actor_role.replaceAll("_", " "))}</span> {event.description}</p><small>{dateTime(event.created_at, locale)}</small></div></article>)}{activity.length === 0 && <p className="empty-state" role="status">{t("No recent platform activity.")}</p>}</div>
     </section>
     <p className="admin-privacy">{t("This dashboard shows recorded platform actions and report data. It does not monitor private messages, passwords or activity outside GovConnectX.")}</p>
   </div>;
