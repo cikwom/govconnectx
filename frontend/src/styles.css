@@ -700,3 +700,22 @@ input[type="radio"] {
   .notification-item > .button { align-self: flex-end; min-height: 40px; }
   .notification-actions { justify-content: flex-start; }
 }
+
+
+/* Admin command centre usability */
+.admin-user-filters { align-items: center; flex-wrap: wrap; }
+.admin-user-filters input { flex: 1 1 240px; min-width: 180px; }
+.admin-user-filters select { flex: 0 1 180px; min-width: 145px; }
+.admin-user-filters button { white-space: nowrap; }
+.admin-table .account-active,.admin-table .account-inactive { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 9px; background: #e8f5ec; color: #267342; }
+.admin-table .account-inactive { background: #fff0ef; color: #a53d3d; }
+.admin-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-error .button { flex: 0 0 auto; }
+.admin-table-wrap .empty-state { margin: 0; }
+:root[data-theme="dark"] .admin-table .account-active { background: #1e4935; color: #a9e8bd; }
+:root[data-theme="dark"] .admin-table .account-inactive { background: #4a2929; color: #ffc0ba; }
+@media(max-width:650px) {
+  .admin-user-filters { align-items: stretch; }
+  .admin-user-filters input,.admin-user-filters select,.admin-user-filters button { flex: 1 1 100%; min-width: 0; max-width: none; min-height: 42px; }
+  .admin-error { align-items: flex-start; flex-direction: column; }
+}
