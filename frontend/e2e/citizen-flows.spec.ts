@@ -215,3 +215,54 @@ test("citizen can enter an LGA chat and join before posting", async ({ page }) =
   expect(joined).toBe(true);
   expect(postedBody).toBe("Road damage near the market.");
 });
+
+
+test("mobile signed-in navigation is horizontally reachable and keeps touch targets usable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("http://localhost:8000/api/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/auth/login") {
+      return route.fulfill({ json: { access_token: "e2e-test-token", token_type: "bearer", user: citizen } });
+    }
+    if (path === "/api/v1/preferences") {
+      return route.fulfill({ json: {
+        email_notifications: true, in_app_notifications: true, sms_notifications: false,
+        sms_consent_at: null, sms_consent_revoked_at: null, phone_number: null,
+        phone_verified_at: null, preferred_language: "en", updated_at: "2026-11-30T12:00:00Z",
+      } });
+    }
+    if (path.includes("unread-count")) return route.fulfill({ json: { unread_count: 0 } });
+    if (path === "/api/v1/reports") return route.fulfill({ json: [] });
+    return route.fulfill({ status: 200, json: [] });
+  });
+
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("citizen@example.test");
+  await page.getByLabel("Password").fill("StrongTestPassword123");
+  await page.getByRole("button", { name: /Sign in to GovConnect/ }).click();
+  await expect(page).toHaveURL(/\\/dashboard$/);
+
+  const navigation = page.locator(".topbar-user");
+  await expect(navigation).toBeVisible();
+  await expect(page.getByRole("link", { name: "Preferences" })).toBeVisible();
+  const navigationMetrics = await navigation.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      width: element.getBoundingClientRect().width,
+      viewport: document.documentElement.clientWidth,
+      overflowX: style.overflowX,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    };
+  });
+  expect(navigationMetrics.width).toBeLessThanOrEqual(navigationMetrics.viewport);
+  expect(navigationMetrics.overflowX).toBe("auto");
+  expect(navigationMetrics.scrollWidth).toBeGreaterThanOrEqual(navigationMetrics.clientWidth);
+
+  const navTargetHeight = await page.locator(".topbar-user .admin-nav-link").first().evaluate(element => element.getBoundingClientRect().height);
+  expect(navTargetHeight).toBeGreaterThanOrEqual(44);
+
+  const skipLink = page.locator(".skip-link");
+  await skipLink.focus();
+  await expect(skipLink).toBeFocused();
+});
