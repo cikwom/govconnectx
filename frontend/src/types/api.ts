@@ -32,6 +32,8 @@ export interface CommunityPostAttachment { id: number; post_id: number; uploaded
 export interface CommunityPostImage { id: number; post_id: number; uploaded_by_user_id: number; original_filename: string; content_type: string; size_bytes: number; created_at: string }
 export interface CommunityPostComment { id: number; post_id: number; author_user_id: number; author: { id: number; full_name: string }; body: string; parent_comment_id?: number | null; reply_count?: number; created_at: string }
 
+export interface NotificationItem { id: number; report_id: number | null; event_type: string; title: string; message: string; is_read: boolean; created_at: string; read_at: string | null }
+
 export interface AuthResponse { access_token: string; token_type: string; user: User }
 export interface Report {
   id: number;
