@@ -1,5 +1,5 @@
 import type {
-  AuthResponse, CommentItem, CommunityContentReportItem, CommunityPost, CommunityPostAttachment, CommunityPostComment, CommunityPostImage, CommunityChatMessage, CreateReportPayload, GeographicState, HistoryItem,
+  AuthResponse, CommentItem, CommunityContentReportItem, CommunityPost, NotificationItem, CommunityPostAttachment, CommunityPostComment, CommunityPostImage, CommunityChatMessage, CreateReportPayload, GeographicState, HistoryItem,
   Community, GeographicWard, LocalGovernmentArea, PublicCommunityFeedPost, PublicCommunityPostDetail, RegisterPayload, Report, ReportAttachment, User,
 } from "../types/api";
 
@@ -134,6 +134,10 @@ export const api = {
   adminCommunityListings: () => request<AdminCommunityListing[]>("/admin/community/listings"),
   moderateCommunityListing: (id: number, moderation_status: "APPROVED" | "REJECTED") => request<{ id: number; moderation_status: string }>(`/admin/community/listings/${id}`, { method: "PATCH", body: JSON.stringify({ moderation_status }) }),
   createServiceDirectoryEntry: (payload: { name: string; category: string; description: string; address: string; phone?: string }) => request<ServiceDirectoryEntry>("/admin/service-directory", { method: "POST", body: JSON.stringify(payload) }),
+  notifications: (unreadOnly = false) => request<NotificationItem[]>(`/notifications${unreadOnly ? "?unread_only=true" : ""}`),
+  unreadNotificationCount: () => request<{ unread_count: number }>("/notifications/unread-count"),
+  markNotificationRead: (id: number) => request<NotificationItem>(`/notifications/${id}/read`, { method: "PATCH" }),
+  markAllNotificationsRead: () => request<{ message: string }>("/notifications/read-all", { method: "POST" }),
   adminNotificationDeliveries: () => request<NotificationDeliveryReport>("/admin/notification-deliveries"),
   preferences: () => request<Preferences>("/preferences"),
   updatePreferences: (payload: Pick<Preferences, "email_notifications" | "in_app_notifications" | "sms_notifications" | "preferred_language">) => request<Preferences>("/preferences", { method: "PUT", body: JSON.stringify(payload) }),
