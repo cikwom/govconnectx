@@ -76,6 +76,7 @@ test("signed-in citizen can preview and publish a photo to the public LGA feed w
 
   await expect(page.getByText("Your community update has been published.")).toBeVisible();
   await expect(page.getByText("A damaged streetlight beside the market needs attention.")).toBeVisible();
+  await expect(page.locator("time[datetime=\"2026-11-29T12:00:00Z\"]")).toContainText(/day|yesterday/);
   expect(uploads).toEqual(["image"]);
 });
 
@@ -83,11 +84,13 @@ test("anonymous visitors can read the public feed but are asked to sign in to po
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/v1/locations/states") return route.fulfill({ json: [{ code: "LA", name: "Lagos", geopolitical_zone: "South West" }] });
-    if (path === "/api/v1/locations/states/LA/lgas") return route.fulfill({ json: [] });
+    if (path === "/api/v1/locations/states/LA/lgas") return route.fulfill({ json: [{ code: "IKE", name: "Ikeja", state_code: "LA" }] });
     if (path === "/api/v1/community-spaces/public-feed") return route.fulfill({ json: [] });
     return route.fulfill({ status: 200, json: [] });
   });
   await page.goto("/community-connect");
   await expect(page.getByText(/Sign in to publish an update/)).toBeVisible();
+  await page.getByLabel("Find an LGA feed").fill("No matching LGA");
+  await expect(page.getByText(/No LGAs match/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Create a community post" }).getByRole("link", { name: "Sign in" })).toBeVisible();
 });
