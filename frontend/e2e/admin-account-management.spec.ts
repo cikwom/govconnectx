@@ -105,7 +105,7 @@ test("system admin can suspend, reactivate and anonymize a citizen account with 
   await expect(page.getByRole("heading", { name: "Command Centre" })).toBeVisible();
 
   const citizenRow = page.getByRole("row").filter({ hasText: "citizen@example.test" });
-  const roleFilter = page.getByRole("combobox", { name: "Role" });
+  const roleFilter = page.getByLabel("Role", { exact: true });
   const accountFilter = page.getByRole("combobox", { name: "Account" });
   await roleFilter.selectOption("citizen");
   await expect(citizenRow).toBeVisible();
