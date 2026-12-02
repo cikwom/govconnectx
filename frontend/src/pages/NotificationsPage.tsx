@@ -17,7 +17,7 @@ export default function NotificationsPage() {
     try { setItems(await api.notifications()); }
     catch (err) { setError(err instanceof Error ? err.message : "Could not load notifications."); }
     finally { setLoading(false); }
-  }, [t]);
+  }, []);
   useEffect(() => { void load(); }, [load]);
   const unreadCount = items.filter(item => !item.is_read).length;
   async function markRead(item: NotificationItem) {
