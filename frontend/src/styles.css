@@ -719,3 +719,80 @@ input[type="radio"] {
   .admin-user-filters input,.admin-user-filters select,.admin-user-filters button { flex: 1 1 100%; min-width: 0; max-width: none; min-height: 42px; }
   .admin-error { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Batch 5 — mobile navigation, form comfort and reliable touch targets */
+@media (max-width: 760px) {
+  .topbar {
+    height: auto;
+    min-height: 66px;
+    padding: 12px 5vw 10px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .topbar > .brand {
+    min-height: 44px;
+  }
+  .topbar-user {
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 0 5px;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .topbar-user > * {
+    flex: 0 0 auto;
+  }
+  .topbar-user .admin-nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+  .topbar-user .button-small,
+  .topbar-user .language-control select,
+  .topbar-user .theme-toggle {
+    min-height: 44px;
+  }
+  .page-content {
+    min-width: 0;
+  }
+  .panel,
+  .stat-card {
+    min-width: 0;
+  }
+  .form-actions {
+    flex-wrap: wrap;
+  }
+  .form-actions > .button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  .page-content {
+    width: calc(100% - 28px);
+    margin: 20px auto;
+  }
+  .panel {
+    padding: 15px;
+    border-radius: 12px;
+  }
+  .form-grid {
+    gap: 14px;
+  }
+  .detail-meta {
+    gap: 12px;
+  }
+}
+.notification-item > .button {
+  min-height: 44px;
+}
