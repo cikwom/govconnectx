@@ -16,11 +16,13 @@ test("system admin can suspend, reactivate and anonymize a citizen account with 
   let citizenActive = true;
   let citizenDeleted = false;
   const accountActions: Array<{ method: string; path: string; body?: Record<string, unknown> }> = [];
+  const confirmations: string[] = [];
 
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt") {
       await dialog.accept("Verified test moderation reason");
     } else {
+      confirmations.push(dialog.message());
       await dialog.accept();
     }
   });
@@ -103,9 +105,21 @@ test("system admin can suspend, reactivate and anonymize a citizen account with 
   await expect(page.getByRole("heading", { name: "Command Centre" })).toBeVisible();
 
   const citizenRow = page.getByRole("row").filter({ hasText: "citizen@example.test" });
+  const roleFilter = page.getByRole("combobox", { name: "Role" });
+  const accountFilter = page.getByRole("combobox", { name: "Account" });
+  await roleFilter.selectOption("citizen");
+  await expect(citizenRow).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "admin@example.test" })).toHaveCount(0);
+  await roleFilter.selectOption("");
   await expect(citizenRow).toBeVisible();
   await citizenRow.getByRole("button", { name: "Suspend account" }).click();
   await expect(citizenRow.getByText("Inactive")).toBeVisible();
+  await accountFilter.selectOption("inactive");
+  await expect(citizenRow).toBeVisible();
+  await accountFilter.selectOption("active");
+  await expect(citizenRow).toHaveCount(0);
+  await accountFilter.selectOption("");
+  await expect(citizenRow).toBeVisible();
   await citizenRow.getByRole("button", { name: "Reactivate account" }).click();
   await expect(citizenRow.getByText("Active")).toBeVisible();
   await citizenRow.getByRole("button", { name: "Delete account" }).click();
@@ -113,6 +127,8 @@ test("system admin can suspend, reactivate and anonymize a citizen account with 
 
   const adminRow = page.getByRole("row").filter({ hasText: "admin@example.test" });
   await expect(adminRow.getByRole("button", { name: "Delete account" })).toBeDisabled();
+  expect(confirmations).toContain("Suspend account?");
+  expect(confirmations).toContain("Reactivate account?");
   expect(accountActions).toHaveLength(3);
   expect(accountActions[0].body).toMatchObject({ is_active: false, reason: "Verified test moderation reason" });
   expect(accountActions[1].body).toMatchObject({ is_active: true, reason: "Verified test moderation reason" });
