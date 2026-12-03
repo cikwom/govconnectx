@@ -2,7 +2,7 @@
 
 **Updated:** 3 December 2026  
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
-**Current baseline:** `main` at `c027b3f9a641827aa04c5f0e8cf6e14c612fe552` (PR #109)
+**Current baseline:** `main` at `e8a1c71dcfb999d6c8686c346e5fd112dd553991` (PR #111)
 
 Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
@@ -21,6 +21,7 @@ The following repository-level work is merged into main:
 - PR #107 — refreshed the production-readiness baseline and separated merged implementation from live deployment tasks.
 - PR #108 — production host/CORS allowlists, trusted-host validation, security headers and cross-account/distributed login throttling.
 - PR #109 — Alembic-owned production startup migrations, fresh-database baseline bootstrap and versioned legacy schema/geography extensions (revision 20261204_0010).
+- PR #111 — opt-in live backend acceptance smoke test for citizen registration, login, report creation and authenticated retrieval against a disposable database.
 
 These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded. PR #109 makes Alembic the production schema authority, but existing production databases still need a controlled upgrade and post-migration verification.
 
