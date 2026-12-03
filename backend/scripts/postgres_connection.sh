@@ -9,13 +9,14 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 
 raw = sys.argv[1]
 parts = urlsplit(raw)
+scheme = "postgresql" if parts.scheme in ("postgres", "postgresql+psycopg") else parts.scheme
 if parts.password is None:
-    print(raw)
+    print(urlunsplit((scheme, parts.netloc, parts.path, parts.query, parts.fragment)))
     raise SystemExit(0)
 
 host = parts.hostname or "*"
 port = str(parts.port or 5432)
-database = (parts.path or "/").lstrip("/") or "*"
+database = unquote((parts.path or "/").lstrip("/")) or "*"
 username = unquote(parts.username or "*")
 password = unquote(parts.password)
 
@@ -32,12 +33,12 @@ host_for_url = f"[{host}]" if ":" in host and not host.startswith("[") else host
 netloc = (parts.username + "@" if parts.username else "") + host_for_url
 if parts.port:
     netloc += f":{parts.port}"
-print(urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment)))
+print(urlunsplit((scheme, netloc, parts.path, parts.query, parts.fragment)))
 PY
 )"
   DATABASE_URL_SAFE="$result"
   export DATABASE_URL_SAFE
-  if [[ -n "${DATABASE_URL_SAFE}" && "$DATABASE_URL_SAFE" != "$DATABASE_URL" ]]; then
+  if [[ -n "${PGPASSFILE:-}" ]]; then
     export PGPASSFILE
   fi
 }
