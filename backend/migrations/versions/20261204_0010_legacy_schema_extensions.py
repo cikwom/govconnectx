@@ -145,7 +145,7 @@ def upgrade() -> None:
     )
 
     preference_columns = (
-        ("sms_notifications", sa.Boolean(), False, "0"),
+        ("sms_notifications", sa.Boolean(), False, sa.false()),
         ("sms_consent_at", sa.DateTime(), True, None),
         ("sms_consent_revoked_at", sa.DateTime(), True, None),
     )
