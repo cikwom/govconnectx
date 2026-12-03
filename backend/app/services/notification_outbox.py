@@ -5,6 +5,7 @@ from sqlalchemy import or_
 
 from app.database import SessionLocal
 from app.models.notification_delivery import NotificationDelivery
+from app.services.delivery_result import DeliveryOutcome
 from app.services.email_delivery import send_notification_email
 from app.services.sms_delivery import send_sms
 
@@ -31,6 +32,20 @@ def enqueue_delivery(db, background_tasks, *, recipient_user_id: int, channel: s
     return delivery
 
 
+def _normalize_outcome(result) -> DeliveryOutcome:
+    # Keep compatibility with existing adapters and tests that return booleans.
+    if isinstance(result, DeliveryOutcome):
+        return result
+    accepted = bool(result)
+    return DeliveryOutcome(
+        accepted=accepted,
+        provider_status="accepted" if accepted else None,
+        failure_type=None if accepted else "provider_failure",
+        retryable=not accepted,
+        error_message=None if accepted else "Provider delivery failed",
+    )
+
+
 def deliver_notification_delivery(delivery_id: int) -> bool:
     """Claim one outbox row, attempt delivery once, and persist its retry state."""
     now = datetime.now(timezone.utc)
@@ -42,7 +57,7 @@ def deliver_notification_delivery(delivery_id: int) -> bool:
             .with_for_update()
             .first()
         )
-        if delivery is None or delivery.status in ("sent", "failed"):
+        if delivery is None or delivery.status in ("sent", "delivered", "failed"):
             return False
         locked_at = delivery.locked_at
         if locked_at is not None and locked_at.tzinfo is None:
@@ -56,7 +71,8 @@ def deliver_notification_delivery(delivery_id: int) -> bool:
             return False
         if delivery.attempts >= delivery.max_attempts:
             delivery.status = "failed"
-            delivery.last_error = "Maximum delivery attempts reached"
+            delivery.failure_type = delivery.failure_type or "max_attempts"
+            delivery.last_error = delivery.last_error or "Maximum delivery attempts reached"
             delivery.locked_at = None
             db.commit()
             return False
@@ -70,44 +86,59 @@ def deliver_notification_delivery(delivery_id: int) -> bool:
         subject = delivery.subject
         message = delivery.message
         attempts = delivery.attempts
+        max_attempts = delivery.max_attempts
         db.commit()
     finally:
         db.close()
 
     try:
         if channel == "email":
-            succeeded = send_notification_email(destination, subject or "GovConnect update", message)
+            raw_result = send_notification_email(destination, subject or "GovConnect update", message)
         elif channel == "sms":
-            succeeded = send_sms(destination, message)
+            raw_result = send_sms(destination, message)
         else:
             logger.error("Unsupported notification delivery channel: %s", channel)
-            succeeded = False
+            raw_result = DeliveryOutcome(
+                False,
+                failure_type="unsupported_channel",
+                retryable=False,
+                error_message="Unsupported notification delivery channel",
+            )
+        outcome = _normalize_outcome(raw_result)
     except Exception:
         logger.exception("Unexpected notification delivery failure for outbox id %s", delivery_id)
-        succeeded = False
+        outcome = DeliveryOutcome(
+            False,
+            failure_type="unexpected",
+            retryable=True,
+            error_message="Unexpected provider delivery error",
+        )
 
     db = SessionLocal()
     try:
         delivery = db.query(NotificationDelivery).filter(NotificationDelivery.id == delivery_id).first()
         if delivery is None:
-            return succeeded
+            return outcome.accepted
         now = datetime.now(timezone.utc)
         delivery.locked_at = None
         delivery.updated_at = now
-        if succeeded:
+        delivery.provider_reference = outcome.provider_reference or delivery.provider_reference
+        delivery.provider_status = outcome.provider_status or delivery.provider_status
+        delivery.failure_type = outcome.failure_type
+        if outcome.accepted:
             delivery.status = "sent"
             delivery.sent_at = now
             delivery.last_error = None
-        elif attempts >= delivery.max_attempts:
+        elif not outcome.retryable or attempts >= max_attempts:
             delivery.status = "failed"
-            delivery.last_error = "Provider delivery failed after maximum attempts"
+            delivery.last_error = outcome.error_message or "Provider delivery failed permanently"
         else:
             delay_seconds = min(30 * (2 ** (attempts - 1)), 3600)
             delivery.status = "queued"
             delivery.next_attempt_at = now + timedelta(seconds=delay_seconds)
-            delivery.last_error = "Provider delivery failed or is not configured"
+            delivery.last_error = outcome.error_message or "Provider delivery failed; retry scheduled"
         db.commit()
-        return succeeded
+        return outcome.accepted
     finally:
         db.close()
 
