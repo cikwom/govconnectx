@@ -4,7 +4,7 @@
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
 **Current baseline:** `main` at `c027b3f9a641827aa04c5f0e8cf6e14c612fe552` (PR #109)
 
-Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#106. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
 
@@ -21,7 +21,7 @@ The following repository-level work is merged into main:
 - PR #108 — production host/origin allowlists, security headers and stronger login abuse throttling.
 - PR #109 — Alembic now owns fresh-database bootstrap and versions the legacy schema extensions; non-test API startup applies migrations before geographic seeding.
 
-These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded.
+These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a production restoration/provider-delivery exercise has succeeded.
 
 ## Priority 1 — Production infrastructure and recovery
 
