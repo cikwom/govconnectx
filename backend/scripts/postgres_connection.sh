@@ -27,7 +27,7 @@ passfile = os.environ.get("PGPASSFILE")
 if not passfile:
     raise SystemExit("PGPASSFILE was not initialized")
 with open(passfile, "w", encoding="utf-8") as handle:
-    handle.write(":".join(pgpass_escape(value) for value in (host, port, database, username, password)) + "\\n")
+    handle.write(":".join(pgpass_escape(value) for value in (host, port, database, username, password)) + "\n")
 
 host_for_url = f"[{host}]" if ":" in host and not host.startswith("[") else host
 netloc = (parts.username + "@" if parts.username else "") + host_for_url
