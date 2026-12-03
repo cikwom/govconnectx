@@ -1,5 +1,7 @@
 import re
 import unittest
+
+import httpx
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -30,12 +32,40 @@ class SmsDeliveryServiceTests(unittest.TestCase):
         response.json.return_value = {"code": "ok", "message_id": "test-message"}
         response.raise_for_status.return_value = None
 
-        outcome = send_sms("+2348012345678", "Test message")\n        self.assertTrue(outcome)\n        self.assertEqual(outcome.provider_reference, "test-message")
+        outcome = send_sms("+2348012345678", "Test message")
+        self.assertTrue(outcome)
+        self.assertEqual(outcome.provider_reference, "test-message")
         args, kwargs = post.call_args
         self.assertEqual(args[0], "https://api.ng.termii.com/api/sms/send")
         self.assertEqual(kwargs["json"]["to"], "+2348012345678")
         self.assertEqual(kwargs["json"]["sms"], "Test message")
         self.assertEqual(kwargs["json"]["api_key"], "test-key")
+
+
+class TermiiFailureClassificationTests(unittest.TestCase):
+    @patch("app.services.sms_delivery.httpx.post")
+    @patch.dict("os.environ", {"TERMII_API_KEY": "test-key", "TERMII_SENDER_ID": "GovConnect"})
+    def test_termii_permanent_http_error_is_not_retried(self, post):
+        request = httpx.Request("POST", "https://api.ng.termii.com/api/sms/send")
+        post.side_effect = httpx.HTTPStatusError(
+            "bad request", request=request, response=httpx.Response(400, request=request)
+        )
+        outcome = send_sms("+2348012345678", "Test")
+        self.assertFalse(outcome)
+        self.assertFalse(outcome.retryable)
+        self.assertEqual(outcome.failure_type, "provider_permanent")
+
+    @patch("app.services.sms_delivery.httpx.post")
+    @patch.dict("os.environ", {"TERMII_API_KEY": "test-key", "TERMII_SENDER_ID": "GovConnect"})
+    def test_termii_server_error_is_retryable(self, post):
+        request = httpx.Request("POST", "https://api.ng.termii.com/api/sms/send")
+        post.side_effect = httpx.HTTPStatusError(
+            "server error", request=request, response=httpx.Response(503, request=request)
+        )
+        outcome = send_sms("+2348012345678", "Test")
+        self.assertFalse(outcome)
+        self.assertTrue(outcome.retryable)
+        self.assertEqual(outcome.failure_type, "provider_temporary")
 
 
 class PhoneVerificationApiTests(unittest.TestCase):
