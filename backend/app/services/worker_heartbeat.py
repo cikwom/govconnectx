@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.database import SessionLocal
 from app.models.notification_worker_heartbeat import NotificationWorkerHeartbeat
@@ -19,6 +19,10 @@ def record_worker_heartbeat(
         now = datetime.now(timezone.utc)
         heartbeat = db.get(NotificationWorkerHeartbeat, worker_id)
         if heartbeat is None:
+            # Keep stale process records useful for diagnosis without unbounded table growth.
+            db.query(NotificationWorkerHeartbeat).filter(
+                NotificationWorkerHeartbeat.last_seen_at < now - timedelta(days=30)
+            ).delete(synchronize_session=False)
             heartbeat = NotificationWorkerHeartbeat(
                 worker_id=worker_id,
                 worker_type="notification",
