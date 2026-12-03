@@ -5,6 +5,8 @@ from sqlalchemy import or_
 
 from app.database import SessionLocal
 from app.models.notification_delivery import NotificationDelivery
+from app.models.user import User
+from app.models.user_preference import UserPreference
 from app.services.delivery_result import DeliveryOutcome
 from app.services.email_delivery import send_notification_email
 from app.services.sms_delivery import send_sms
@@ -30,6 +32,36 @@ def enqueue_delivery(db, background_tasks, *, recipient_user_id: int, channel: s
     if background_tasks is not None:
         background_tasks.add_task(deliver_notification_delivery, delivery.id)
     return delivery
+
+
+
+def delivery_eligibility_error(db, delivery: NotificationDelivery) -> str | None:
+    """Prevent queued/replayed messages from bypassing current account and consent settings."""
+    user = db.query(User).filter(User.id == delivery.recipient_user_id).first()
+    if user is None or not user.is_active or user.role == "deleted":
+        return "Recipient account is inactive"
+    preference = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+
+    if delivery.channel == "email":
+        if not user.email or user.email != delivery.destination:
+            return "Recipient email address is no longer current"
+        if preference is not None and not preference.email_notifications:
+            return "Email notifications are disabled"
+        return None
+
+    if delivery.channel == "sms":
+        if not user.phone_number or user.phone_number != delivery.destination or user.phone_verified_at is None:
+            return "SMS destination is no longer verified"
+        if (
+            preference is None
+            or not preference.sms_notifications
+            or preference.sms_consent_at is None
+            or preference.sms_consent_revoked_at is not None
+        ):
+            return "SMS consent is not active"
+        return None
+
+    return "Unsupported notification delivery channel"
 
 
 def _normalize_outcome(result) -> DeliveryOutcome:
@@ -68,6 +100,14 @@ def deliver_notification_delivery(delivery_id: int) -> bool:
         if next_attempt.tzinfo is None:
             next_attempt = next_attempt.replace(tzinfo=timezone.utc)
         if delivery.status == "queued" and next_attempt > now:
+            return False
+        eligibility_error = delivery_eligibility_error(db, delivery)
+        if eligibility_error:
+            delivery.status = "failed"
+            delivery.failure_type = "recipient_ineligible"
+            delivery.last_error = eligibility_error
+            delivery.locked_at = None
+            db.commit()
             return False
         if delivery.attempts >= delivery.max_attempts:
             delivery.status = "failed"
