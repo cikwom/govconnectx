@@ -47,7 +47,12 @@ def send_notification_email(to_email: str, subject: str, body: str) -> DeliveryO
                 client.login(username, password)
             refused = client.send_message(message)
         if refused:
-            codes = [int(value[0]) for value in refused.values() if value and str(value[0]).isdigit()]
+            codes = []
+            for refusal in refused.values():
+                try:
+                    codes.append(int(refusal[0]))
+                except (TypeError, ValueError, IndexError):
+                    continue
             retryable = not codes or any(code < 500 for code in codes)
             return DeliveryOutcome(
                 False,
