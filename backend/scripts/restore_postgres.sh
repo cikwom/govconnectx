@@ -12,12 +12,16 @@ if [[ "${ALLOW_DESTRUCTIVE_RESTORE:-}" != "YES" ]]; then
   echo "Refusing restore: set ALLOW_DESTRUCTIVE_RESTORE=YES after verifying the target." >&2
   exit 1
 fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+. "$SCRIPT_DIR/postgres_connection.sh"
+init_postgres_connection
+trap cleanup_postgres_connection EXIT
 echo "WARNING: this replaces objects in the target database:"
-echo "$DATABASE_URL" | sed -E 's#(://[^:/]+):[^@]*@#\1:***@#'
+echo "$DATABASE_URL_SAFE" | sed -E 's#(://[^:/]+):[^@]*@#\1:***@#'
 read -r -p 'Type RESTORE-GOVCONNECTX to continue: ' confirmation
 if [[ "$confirmation" != "RESTORE-GOVCONNECTX" ]]; then
   echo "Restore cancelled."
   exit 1
 fi
-pg_restore --dbname="$DATABASE_URL" --clean --if-exists --no-owner --no-acl --exit-on-error --single-transaction "$BACKUP_FILE"
+pg_restore --dbname="$DATABASE_URL_SAFE" --clean --if-exists --no-owner --no-acl --exit-on-error --single-transaction "$BACKUP_FILE"
 echo "Restore completed. Run application smoke tests before returning traffic."
