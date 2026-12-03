@@ -40,7 +40,10 @@ def main():
                 counts = run_retention_cleanup()
                 logger.info("Retention cleanup completed: %s", counts)
                 last_cleanup = time.monotonic()
-            processed = process_due_deliveries(batch_size=batch_size)
+            processed = process_due_deliveries(
+                batch_size=batch_size,
+                heartbeat_callback=lambda: record_worker_heartbeat(worker_id, status="running"),
+            )
             if processed:
                 logger.info("Processed %s notification deliveries", processed)
             record_worker_heartbeat(worker_id, status="running")
