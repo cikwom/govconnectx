@@ -69,6 +69,7 @@ class NotificationReceiptTests(unittest.TestCase):
             citizen.phone_number = "+2348012345678"
             citizen.phone_verified_at = datetime.now(timezone.utc)
             db.add_all([citizen, admin])
+            db.flush()
             db.add(UserPreference(
                 user_id=citizen.id,
                 sms_notifications=True,
