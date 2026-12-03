@@ -114,6 +114,37 @@ class AuthenticationApiTests(unittest.TestCase):
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.headers.get("retry-after"), "900")
 
+
+    def test_login_account_throttle_applies_across_multiple_ips(self):
+        email = "distributed-throttle@example.com"
+        self.assertEqual(self.register(email).status_code, 201)
+        clients = [
+            TestClient(app, client=(f"198.51.100.{index}", 5100 + index))
+            for index in range(1, 6)
+        ]
+        try:
+            with patch("app.routers.auth.verify_password", return_value=False):
+                for client in clients:
+                    for _ in range(4):
+                        response = client.post(
+                            "/api/v1/auth/login",
+                            json={"email": email, "password": "wrong-password"},
+                        )
+                        self.assertEqual(response.status_code, 401)
+
+                final_client = TestClient(app, client=("198.51.100.99", 5199))
+                try:
+                    blocked = final_client.post(
+                        "/api/v1/auth/login",
+                        json={"email": email, "password": "wrong-password"},
+                    )
+                finally:
+                    final_client.close()
+            self.assertEqual(blocked.status_code, 429)
+        finally:
+            for client in clients:
+                client.close()
+
     def test_security_headers_are_present_and_hsts_is_production_only(self):
         response = self.client.get("/")
         self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
