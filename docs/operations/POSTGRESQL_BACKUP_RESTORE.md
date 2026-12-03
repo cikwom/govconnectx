@@ -8,7 +8,7 @@ This runbook provides repeatable operator commands; it does NOT mean a backup sc
 - PostgreSQL client tools (pg_dump, pg_restore) compatible with the server major version.
 - A secure execution environment with outbound database access.
 - Provider-side encryption at rest and a separate, access-controlled backup destination. Do not keep the only backup on the application host.
-- A secret manager for DATABASE_URL; never put credentials in shell history, source control, CI logs, or command-line arguments.
+- A secret manager for DATABASE_URL; never put credentials in shell history, source control, CI logs, or command-line arguments. The scripts remove the URL password from child-process arguments and pass it through a short-lived mode-0600 PGPASSFILE.
 
 ## Create and verify a backup
 
@@ -29,7 +29,7 @@ The script creates a custom-format dump with restrictive file permissions, valid
     export ALLOW_DESTRUCTIVE_RESTORE=YES
     bash backend/scripts/restore_postgres.sh
 
-The script validates the archive, masks the password in its confirmation display, requires the exact phrase RESTORE-GOVCONNECTX, and performs the restore in one transaction. It refuses to run without the explicit destructive-restore opt-in.
+The script validates the archive, removes the URL password from child-process arguments, uses a short-lived mode-0600 PGPASSFILE, requires the exact phrase RESTORE-GOVCONNECTX, and performs the restore in one transaction. It refuses to run without the explicit destructive-restore opt-in.
 
 After restore:
 
