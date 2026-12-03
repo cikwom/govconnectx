@@ -2,11 +2,24 @@
 
 **Updated:** 3 December 2026  
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
-**Current baseline:** `main` at `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100)
+**Current baseline:** `main` at `ba6893ed157076d964884b4103915d63fa87315b` (PR #106)
 
-Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Recent dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). The checklist below remains open because automated CI does not establish production infrastructure or operational readiness.
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#106. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
+
+## Merged implementation evidence (3 December 2026)
+
+The following repository-level work is merged into main:
+
+- PR #101 — refreshed testing checkpoint and validation notes.
+- PR #102 — S3-compatible storage and ClamAV adapter contract tests.
+- PR #103 — opt-in live evidence integration smoke tests for a real S3-compatible store and ClamAV daemon. They remain skipped unless explicitly enabled with deployment-specific services and credentials.
+- PR #104 — PostgreSQL custom-format backup and guarded restore scripts, script tests and an operator runbook. This does not provision a managed database, schedule backups, or substitute for a restore drill.
+- PR #105 — structured SMTP/Termii outcomes, Termii message references, HMAC-SHA512-verified delivery-report webhook, Alembic revision 20261203_0009, failure classification and audited administrator dead-letter replay.
+- PR #106 — revalidation of account activity, current destination, verified phone number and SMS consent before each outbox attempt and administrator replay.
+
+These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded.
 
 ## Priority 1 — Production infrastructure and recovery
 
@@ -64,7 +77,7 @@ This file deliberately separates production-readiness work from the current docu
 
 ## Current verified automated baseline
 
-The latest observed main commit is `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100). All four reported GitHub Actions checks on that exact merge commit completed successfully: backend syntax/tests, backend-tests, frontend-build, and frontend typecheck/production build.
+The latest observed main commit is `ba6893ed157076d964884b4103915d63fa87315b` (PR #106). All four GitHub Actions checks on that exact merge commit completed successfully: backend syntax/tests, backend-tests, frontend-build, and frontend typecheck/production build.
 
 Earlier recorded post-merge evidence for PR #74 remains historical, not the current baseline. Browser E2E tests use mocked API fixtures; they do not establish live-backend persistence, real provider delivery, production storage, security penetration coverage or manual accessibility acceptance.
 
