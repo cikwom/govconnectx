@@ -29,7 +29,7 @@ From the backend directory, with the backend virtual environment active:
 
 ```powershell
 $env:GOVCONNECTX_RUN_LIVE_EVIDENCE_TESTS = "1"
-python -m unittest tests.test_live_evidence_integration -v
+python -m unittest discover -s tests -p "test_live_evidence_integration.py" -v
 Remove-Item Env:GOVCONNECTX_RUN_LIVE_EVIDENCE_TESTS
 ```
 
