@@ -1,8 +1,10 @@
 # GovConnectX — Production Readiness Backlog
 
-**Created:** 21 November 2026  
+**Updated:** 3 December 2026  
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
-**Current baseline:** `main` at `0b2bc05491194998e23aa2cd293fee43a4b697ea` (PR #74)
+**Current baseline:** `main` at `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100)
+
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Recent dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). The checklist below remains open because automated CI does not establish production infrastructure or operational readiness.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
 
@@ -62,14 +64,9 @@ This file deliberately separates production-readiness work from the current docu
 
 ## Current verified automated baseline
 
-The repository audit recorded the following post-merge results for PR #74:
+The latest observed main commit is `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100). All four reported GitHub Actions checks on that exact merge commit completed successfully: backend syntax/tests, backend-tests, frontend-build, and frontend typecheck/production build.
 
-- Full CI: [workflow run 44642161410](https://github.com/cikwom/govconnectx/actions/runs/44642161410) — passed.
-- Backend tests: [workflow run 44642161493](https://github.com/cikwom/govconnectx/actions/runs/44642161493) — 104 tests passed.
-- Frontend build: [workflow run 44642161784](https://github.com/cikwom/govconnectx/actions/runs/44642161784) — passed.
-- Playwright Chromium suite: 10 tests passed.
-
-**Important limitation:** Playwright currently uses mocked API fixtures. These results do not establish live-backend persistence, real provider delivery, production storage, security penetration coverage or manual accessibility acceptance.
+Earlier recorded post-merge evidence for PR #74 remains historical, not the current baseline. Browser E2E tests use mocked API fixtures; they do not establish live-backend persistence, real provider delivery, production storage, security penetration coverage or manual accessibility acceptance.
 
 ## Suggested execution order
 
