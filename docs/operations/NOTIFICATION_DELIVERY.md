@@ -52,7 +52,7 @@ Run the worker as a separate process/service from the FastAPI web process. Confi
 
 The worker writes a database heartbeat at startup, after each delivery in a batch, and after each completed cycle. A failed cycle records an error state; a subsequent healthy cycle clears it. Heartbeats contain only the worker identifier, worker type, liveness/success timestamps and a sanitized error label.
 
-System administrators can inspect GET /api/v1/admin/notification-worker-health. The endpoint reports each worker as healthy, stale or error, and includes the poll interval and stale threshold (at least 60 seconds or four polling intervals). A worker that has never started is reported as not_seen. Old process IDs may remain as stale records after a restart; use a stable NOTIFICATION_WORKER_ID when an operator needs continuity across restarts.
+System administrators can inspect GET /api/v1/admin/notification-worker-health. The endpoint reports each worker as healthy, stale or error, and includes the poll interval and stale threshold (at least 60 seconds or four polling intervals). A worker that has never started is reported as not_seen. Old process IDs may remain as stale records after a restart; records older than 30 days are pruned when a new worker identity first reports. Use a stable NOTIFICATION_WORKER_ID when an operator needs continuity across restarts, and assign a unique value per concurrent worker replica.
 
 This is a worker-liveness signal, not full infrastructure monitoring. Configure deployment-level alerts for API availability, database connectivity, queue age/depth, provider failures, disk/storage health and backup outcomes.
 
