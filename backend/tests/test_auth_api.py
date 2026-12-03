@@ -92,6 +92,93 @@ class AuthenticationApiTests(unittest.TestCase):
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.headers.get("retry-after"), "900")
 
+
+    def test_login_ip_throttle_applies_across_multiple_accounts(self):
+        emails = [f"ip-throttle-{index}@example.com" for index in range(5)]
+        for email in emails:
+            self.assertEqual(self.register(email).status_code, 201)
+
+        with patch("app.routers.auth.verify_password", return_value=False):
+            for email in emails[:4]:
+                for _ in range(5):
+                    response = self.client.post(
+                        "/api/v1/auth/login",
+                        json={"email": email, "password": "wrong-password"},
+                    )
+                    self.assertEqual(response.status_code, 401)
+
+            blocked = self.client.post(
+                "/api/v1/auth/login",
+                json={"email": emails[4], "password": "wrong-password"},
+            )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.headers.get("retry-after"), "900")
+
+
+    def test_login_account_throttle_applies_across_multiple_ips(self):
+        email = "distributed-throttle@example.com"
+        self.assertEqual(self.register(email).status_code, 201)
+        clients = [
+            TestClient(app, client=(f"198.51.100.{index}", 5100 + index))
+            for index in range(1, 6)
+        ]
+        try:
+            with patch("app.routers.auth.verify_password", return_value=False):
+                for client in clients:
+                    for _ in range(4):
+                        response = client.post(
+                            "/api/v1/auth/login",
+                            json={"email": email, "password": "wrong-password"},
+                        )
+                        self.assertEqual(response.status_code, 401)
+
+                final_client = TestClient(app, client=("198.51.100.99", 5199))
+                try:
+                    blocked = final_client.post(
+                        "/api/v1/auth/login",
+                        json={"email": email, "password": "wrong-password"},
+                    )
+                finally:
+                    final_client.close()
+            self.assertEqual(blocked.status_code, 429)
+        finally:
+            for client in clients:
+                client.close()
+
+    def test_security_headers_are_present_and_hsts_is_production_only(self):
+        response = self.client.get("/")
+        self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(response.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+        self.assertIsNone(response.headers.get("strict-transport-security"))
+
+        with patch.dict("os.environ", {"ENVIRONMENT": "production"}):
+            production_response = self.client.get("/")
+        self.assertEqual(
+            production_response.headers.get("strict-transport-security"),
+            "max-age=31536000; includeSubDomains",
+        )
+
+    def test_forwarded_for_header_is_not_trusted_for_auth_audit_ip(self):
+        self.assertEqual(self.register("spoofed-ip@example.com").status_code, 201)
+        with patch("app.routers.auth.send_notification_email"):
+            response = self.client.post(
+                "/api/v1/auth/login",
+                json={"email": "spoofed-ip@example.com", "password": "Strong-Test-Password-42"},
+                headers={"X-Forwarded-For": "203.0.113.99"},
+            )
+        self.assertEqual(response.status_code, 200)
+        db = self.TestSession()
+        try:
+            event = db.query(AuthSecurityEvent).filter(
+                AuthSecurityEvent.user_id == response.json()["user"]["id"],
+                AuthSecurityEvent.event_type == "login_success",
+            ).one()
+            self.assertEqual(event.ip_address, "testclient")
+            self.assertNotEqual(event.ip_address, "203.0.113.99")
+        finally:
+            db.close()
+
     def test_successful_login_clears_previous_failed_attempts(self):
         self.assertEqual(self.register("clear-throttle@example.com").status_code, 201)
         payload = {"email": "clear-throttle@example.com", "password": "wrong-password"}
