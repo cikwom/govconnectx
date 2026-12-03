@@ -51,6 +51,7 @@ class NotificationReceiptTests(unittest.TestCase):
         try:
             db.query(NotificationDelivery).delete()
             db.query(AuditEvent).delete()
+            db.query(UserPreference).delete()
             db.query(User).delete()
             citizen = User(
                 email="receipt-citizen@example.test",
