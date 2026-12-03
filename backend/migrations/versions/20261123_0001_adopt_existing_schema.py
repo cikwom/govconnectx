@@ -1,14 +1,14 @@
-"""Adopt the application-managed schema into Alembic version tracking.
+"""Bootstrap fresh databases and adopt complete existing schemas into Alembic.
 
 Revision ID: 20261123_0001
 Revises:
 Create Date: 2026-11-23
 
-This is deliberately a validation-only baseline. Existing installations use
-SQLAlchemy create_all() and the legacy idempotent schema-extension routine.
-This revision does not recreate or drop production tables. It records the
-starting point only after the live schema matches registered application
-metadata.
+For a fresh database, create the currently registered base tables before
+validating the baseline. For an existing database, create only missing tables
+and refuse to stamp an incomplete pre-existing table. Later revisions own
+incremental schema changes. This preserves existing rows and makes
+`alembic upgrade head` usable for both new and adopted installations.
 """
 
 from alembic import op
@@ -42,6 +42,11 @@ depends_on = None
 
 def upgrade() -> None:
     bind = op.get_bind()
+
+    # create_all is additive: it creates absent tables but does not rewrite
+    # existing tables or remove/replace their data.
+    Base.metadata.create_all(bind=bind)
+
     inspector = inspect(bind)
     existing_tables = set(inspector.get_table_names())
     missing_tables = sorted(set(Base.metadata.tables) - existing_tables)
@@ -59,16 +64,14 @@ def upgrade() -> None:
     if missing_tables:
         problems.append("missing tables: " + ", ".join(missing_tables))
     if missing_columns:
-        problems.append("missing columns: " + "; ".join(missing_columns))
+        problems.append("incomplete existing tables: " + "; ".join(missing_columns))
 
     if problems:
         raise RuntimeError(
-            "GovConnectX schema is not ready for Alembic baseline adoption ("
+            "GovConnectX schema cannot be adopted by the Alembic baseline ("
             + " | ".join(problems)
-            + "). Start the application once with the configured DATABASE_URL "
-            "so its existing schema bootstrap can run, then retry "
-            "`alembic upgrade head`. Do not stamp or force this revision "
-            "over an incomplete database."
+            + "). Review the schema and apply a reviewed migration; do not stamp "
+            "or force this revision over an incomplete database."
         )
 
 

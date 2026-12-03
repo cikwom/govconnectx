@@ -40,25 +40,33 @@ from app.routers.sla import router as sla_router
 from app.routers.staff_invitations import router as staff_invitations_router
 from app.routers.webhooks import router as webhooks_router
 
-Base.metadata.create_all(bind=engine)
-migrate_existing_schema()
-with SessionLocal() as location_session:
-    seed_location_directory(location_session)
+
+def seed_database_locations():
+    with SessionLocal() as location_session:
+        seed_location_directory(location_session)
+
+
+# Keep isolated unit-test databases self-contained. Non-test environments are
+# initialized exclusively by the versioned Alembic migration chain at startup.
+if os.getenv("ENVIRONMENT", "development").strip().lower() == "test":
+    Base.metadata.create_all(bind=engine)
+    migrate_existing_schema()
+    seed_database_locations()
+
 
 app = FastAPI(title="GovConnect Nigeria", version="1.7.0")
 
+
 @app.on_event("startup")
 def apply_database_migrations():
-    # Unit tests use isolated in-memory databases and run Alembic explicitly
-    # in migration tests. Real app processes apply pending revisions before
-    # serving requests.
     if os.getenv("ENVIRONMENT", "development").strip().lower() == "test":
         return
+
     backend_dir = Path(__file__).resolve().parents[1]
     migration_config = AlembicConfig(str(backend_dir / "alembic.ini"))
     migration_config.set_main_option("script_location", str(backend_dir / "migrations"))
     alembic_command.upgrade(migration_config, "head")
-
+    seed_database_locations()
 
 
 runtime_environment = os.getenv("ENVIRONMENT", "development").strip().lower()
