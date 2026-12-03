@@ -2,9 +2,9 @@
 
 **Updated:** 3 December 2026  
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
-**Current baseline:** `main` at `ba6893ed157076d964884b4103915d63fa87315b` (PR #106)
+**Current baseline:** `main` at `c027b3f9a641827aa04c5f0e8cf6e14c612fe552` (PR #109)
 
-Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#106. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
 
@@ -18,8 +18,11 @@ The following repository-level work is merged into main:
 - PR #104 — PostgreSQL custom-format backup and guarded restore scripts, script tests and an operator runbook. This does not provision a managed database, schedule backups, or substitute for a restore drill.
 - PR #105 — structured SMTP/Termii outcomes, Termii message references, HMAC-SHA512-verified delivery-report webhook, Alembic revision 20261203_0009, failure classification and audited administrator dead-letter replay.
 - PR #106 — revalidation of account activity, current destination, verified phone number and SMS consent before each outbox attempt and administrator replay.
+- PR #107 — refreshed the production-readiness baseline and separated merged implementation from live deployment tasks.
+- PR #108 — production host/CORS allowlists, trusted-host validation, security headers and cross-account/distributed login throttling.
+- PR #109 — Alembic-owned production startup migrations, fresh-database baseline bootstrap and versioned legacy schema/geography extensions (revision 20261204_0010).
 
-These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded.
+These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded. PR #109 makes Alembic the production schema authority, but existing production databases still need a controlled upgrade and post-migration verification.
 
 ## Priority 1 — Production infrastructure and recovery
 
@@ -77,7 +80,7 @@ These changes provide tested implementation and operator guidance. They do not p
 
 ## Current verified automated baseline
 
-The latest observed main commit is `ba6893ed157076d964884b4103915d63fa87315b` (PR #106). All four GitHub Actions checks on that exact merge commit completed successfully: backend syntax/tests, backend-tests, frontend-build, and frontend typecheck/production build.
+The latest observed main commit is `c027b3f9a641827aa04c5f0e8cf6e14c612fe552` (PR #109). All four GitHub Actions checks on that exact merge commit completed successfully: backend syntax/tests, backend-tests, frontend-build, and frontend typecheck/production build.
 
 Earlier recorded post-merge evidence for PR #74 remains historical, not the current baseline. Browser E2E tests use mocked API fixtures; they do not establish live-backend persistence, real provider delivery, production storage, security penetration coverage or manual accessibility acceptance.
 
