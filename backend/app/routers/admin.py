@@ -760,6 +760,10 @@ def retry_notification_delivery(
         raise HTTPException(status_code=404, detail="Notification delivery not found")
     if delivery.status != "failed":
         raise HTTPException(status_code=409, detail="Only failed deliveries can be manually retried")
+    from app.services.notification_outbox import delivery_eligibility_error
+    eligibility_error = delivery_eligibility_error(db, delivery)
+    if eligibility_error:
+        raise HTTPException(status_code=409, detail=eligibility_error)
 
     delivery.status = "queued"
     delivery.attempts = 0
