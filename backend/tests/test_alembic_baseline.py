@@ -56,6 +56,27 @@ class AlembicBaselineTests(unittest.TestCase):
         config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
         return config
 
+    def test_fresh_database_is_created_by_alembic_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_url = f"sqlite:///{Path(directory) / 'fresh.db'}"
+            engine = create_engine(database_url)
+            try:
+                with patch.dict(
+                    os.environ,
+                    {"DATABASE_URL": database_url, "ENVIRONMENT": "test"},
+                ):
+                    command.upgrade(self._config(), "head")
+                    tables = set(inspect(engine).get_table_names())
+                    with engine.connect() as connection:
+                        revision = connection.execute(
+                            text("SELECT version_num FROM alembic_version")
+                        ).scalar_one()
+
+                self.assertEqual(revision, "20261204_0010")
+                self.assertTrue({"users", "reports", "community_posts", "community_content_reports"}.issubset(tables))
+            finally:
+                engine.dispose()
+
     def test_baseline_adopts_complete_schema_and_preserves_existing_rows(self):
         with tempfile.TemporaryDirectory() as directory:
             database_url = f"sqlite:///{Path(directory) / 'baseline.db'}"
@@ -86,11 +107,10 @@ class AlembicBaselineTests(unittest.TestCase):
                             text("SELECT email FROM users WHERE id = 91")
                         ).scalar_one()
 
-                self.assertEqual(revision, "20261203_0009")
+                self.assertEqual(revision, "20261204_0010")
                 self.assertEqual(existing_user, "existing@example.test")
             finally:
                 engine.dispose()
-
 
     def test_phase_two_migration_allows_landmark_only_reports(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -116,7 +136,7 @@ class AlembicBaselineTests(unittest.TestCase):
             finally:
                 engine.dispose()
 
-    def test_baseline_refuses_incomplete_schema_without_stamping_it(self):
+    def test_baseline_refuses_incomplete_existing_tables_without_stamping_them(self):
         with tempfile.TemporaryDirectory() as directory:
             database_url = f"sqlite:///{Path(directory) / 'incomplete.db'}"
             engine = create_engine(database_url)
@@ -128,7 +148,7 @@ class AlembicBaselineTests(unittest.TestCase):
                     os.environ,
                     {"DATABASE_URL": database_url, "ENVIRONMENT": "test"},
                 ):
-                    with self.assertRaisesRegex(RuntimeError, "not ready for Alembic baseline adoption"):
+                    with self.assertRaisesRegex(RuntimeError, "cannot be adopted by the Alembic baseline"):
                         command.upgrade(self._config(), "head")
 
                 self.assertIn("alembic_version", inspect(engine).get_table_names())
