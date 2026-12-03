@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import json
+import os
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -22,6 +23,7 @@ from app.models.location import LocalGovernmentArea, State
 from app.models.report_assignment import ReportAssignment
 from app.models.report_history import ReportStatusHistory
 from app.models.user import User
+from app.models.notification_worker_heartbeat import NotificationWorkerHeartbeat
 
 router = APIRouter(prefix="/api/v1/admin", tags=["System administration"])
 
@@ -787,3 +789,68 @@ def retry_notification_delivery(
     )
     db.commit()
     return {"delivery_id": delivery.id, "status": delivery.status, "message": "Delivery requeued for worker processing"}
+
+
+@router.get("/notification-worker-health")
+def get_notification_worker_health(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles("system_admin")),
+):
+    """Expose worker liveness to system administrators without leaking environment details."""
+    poll_seconds = max(5, int(os.getenv("NOTIFICATION_WORKER_POLL_SECONDS", "15")))
+    stale_after_seconds = max(60, poll_seconds * 4)
+    now = datetime.now(timezone.utc)
+    rows = (
+        db.query(NotificationWorkerHeartbeat)
+        .order_by(NotificationWorkerHeartbeat.last_seen_at.desc())
+        .limit(50)
+        .all()
+    )
+
+    workers = []
+    for row in rows:
+        last_seen = row.last_seen_at
+        if last_seen.tzinfo is None:
+            last_seen = last_seen.replace(tzinfo=timezone.utc)
+        age_seconds = max(0, int((now - last_seen).total_seconds()))
+        if age_seconds > stale_after_seconds:
+            health = "stale"
+        elif row.status == "running":
+            health = "healthy"
+        else:
+            health = "error"
+        workers.append({
+            "worker_id": row.worker_id,
+            "worker_type": row.worker_type,
+            "status": row.status,
+            "health": health,
+            "last_seen_at": row.last_seen_at.isoformat() if row.last_seen_at else None,
+            "last_success_at": row.last_success_at.isoformat() if row.last_success_at else None,
+            "age_seconds": age_seconds,
+            "last_error": row.last_error,
+        })
+
+    healthy_count = sum(1 for worker in workers if worker["health"] == "healthy")
+    stale_count = sum(1 for worker in workers if worker["health"] == "stale")
+    error_count = sum(1 for worker in workers if worker["health"] == "error")
+    if not workers:
+        overall_status = "not_seen"
+    elif error_count:
+        overall_status = "degraded"
+    elif healthy_count:
+        overall_status = "healthy"
+    else:
+        overall_status = "stale"
+
+    return {
+        "overall_status": overall_status,
+        "poll_interval_seconds": poll_seconds,
+        "stale_after_seconds": stale_after_seconds,
+        "summary": {
+            "workers_seen": len(workers),
+            "healthy": healthy_count,
+            "stale": stale_count,
+            "error": error_count,
+        },
+        "workers": workers,
+    }
