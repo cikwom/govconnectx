@@ -43,7 +43,7 @@ class PostgreSQLBackupScriptTests(unittest.TestCase):
             )
             env = os.environ.copy()
             env.update({
-                "DATABASE_URL": "postgresql://backup-user:secret@db.example.test/govconnect",
+                "DATABASE_URL": "postgresql+psycopg://backup-user:secret@db.example.test/govconnect",
                 "BACKUP_DIR": str(backup_dir),
                 "PG_DUMP_LOG": str(log),
                 "PATH": str(bin_dir) + os.pathsep + env.get("PATH", ""),
@@ -71,7 +71,7 @@ class PostgreSQLBackupScriptTests(unittest.TestCase):
         )
         env = os.environ.copy()
         env.update({
-            "DATABASE_URL": "postgresql://user:secret@db.example.test/govconnect",
+            "DATABASE_URL": "postgresql+psycopg://user:secret@db.example.test/govconnect",
             "BACKUP_FILE": str(archive),
             "PG_RESTORE_LOG": str(log),
             "PATH": str(bin_dir) + os.pathsep + env.get("PATH", ""),
