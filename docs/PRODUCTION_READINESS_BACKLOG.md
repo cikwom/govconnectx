@@ -2,9 +2,9 @@
 
 **Updated:** 3 December 2026  
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
-**Current baseline:** `main` at `de8e095759bff93f03c59c1ea8ca753656a50e22` (PR #112)
+**Current baseline:** `main` at `8123b334750e56db63de3e87087e558e824e863c` (PR #114)
 
-Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109 and #111–#112. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109 and #111–#112 and #114. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
 
@@ -23,6 +23,7 @@ The following repository-level work is merged into main:
 - PR #109 — Alembic-owned production startup migrations, fresh-database baseline bootstrap and versioned legacy schema/geography extensions (revision 20261204_0010).
 - PR #111 — opt-in live backend acceptance smoke test for citizen registration, login, report creation and authenticated retrieval against a disposable database.
 - PR #112 — keyboard navigation and narrow-viewport accessibility smoke tests plus a manual accessibility acceptance checklist.
+- PR #114 — PostgreSQL 16 CI migration and real backup/restore roundtrip, plus a fix for password-file line endings in the backup connection helper.
 
 These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded. PR #109 makes Alembic the production schema authority, but existing production databases still need a controlled upgrade and post-migration verification.
 
