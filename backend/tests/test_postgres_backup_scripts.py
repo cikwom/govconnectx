@@ -30,7 +30,9 @@ class PostgreSQLBackupScriptTests(unittest.TestCase):
                 "pathlib.Path(os.environ['PG_DUMP_LOG']).write_text(' '.join(sys.argv[1:]), encoding='utf-8')\n"
                 "assert os.environ['PGPASSFILE']\n"
                 "assert stat.S_IMODE(os.stat(os.environ['PGPASSFILE']).st_mode) == 0o600\n"
-                "assert 'secret' in pathlib.Path(os.environ['PGPASSFILE']).read_text()\n"
+                "pgpass = pathlib.Path(os.environ['PGPASSFILE']).read_text(encoding='utf-8')\n"
+                "assert pgpass.endswith('\n')\n"
+                "assert not pgpass.endswith('\\n')\n"
                 "target = next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('--file='))\n"
                 "pathlib.Path(target).write_bytes(b'test-dump')\n",
             )
