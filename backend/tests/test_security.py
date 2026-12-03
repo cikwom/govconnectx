@@ -2,7 +2,7 @@ import unittest
 
 import jwt
 
-from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.core.security import JWT_ALGORITHM, JWT_SECRET, create_access_token, decode_access_token, hash_password, verify_password
 
 
 class PasswordSecurityTests(unittest.TestCase):
