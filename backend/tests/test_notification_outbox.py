@@ -14,6 +14,7 @@ from app.main import app
 from app.models.notification_delivery import NotificationDelivery
 from app.models.user import User
 from app.models.user_preference import UserPreference
+from app.services.delivery_result import DeliveryOutcome
 from app.services.email_delivery import queue_notification_channels
 from app.services.notification_outbox import deliver_notification_delivery, process_due_deliveries
 
@@ -110,7 +111,7 @@ class NotificationOutboxTests(unittest.TestCase):
             self.assertEqual(row.status, "queued")
             self.assertEqual(row.attempts, 1)
             self.assertIsNotNone(row.next_attempt_at)
-            self.assertEqual(row.last_error, "Provider delivery failed or is not configured")
+            self.assertEqual(row.last_error, "Provider delivery failed")
         finally:
             db.close()
 
@@ -124,6 +125,47 @@ class NotificationOutboxTests(unittest.TestCase):
             row = db.get(NotificationDelivery, delivery_id)
             self.assertEqual(row.status, "failed")
             self.assertEqual(row.attempts, 5)
+        finally:
+            db.close()
+
+
+    def test_provider_reference_is_persisted_for_delivery_receipt_matching(self):
+        delivery_id = self.create_delivery(channel="sms")
+        outcome = DeliveryOutcome(
+            True,
+            provider_reference="termii-reference-456",
+            provider_status="Message Sent",
+        )
+        with patch("app.services.notification_outbox.SessionLocal", side_effect=lambda: self.TestSession()):
+            with patch("app.services.notification_outbox.send_sms", return_value=outcome):
+                self.assertTrue(deliver_notification_delivery(delivery_id))
+        db = self.TestSession()
+        try:
+            row = db.get(NotificationDelivery, delivery_id)
+            self.assertEqual(row.status, "sent")
+            self.assertEqual(row.provider_reference, "termii-reference-456")
+            self.assertEqual(row.provider_status, "Message Sent")
+        finally:
+            db.close()
+
+    def test_permanent_provider_failure_goes_directly_to_dead_letter(self):
+        delivery_id = self.create_delivery()
+        outcome = DeliveryOutcome(
+            False,
+            failure_type="authentication",
+            retryable=False,
+            error_message="SMTP authentication failed",
+        )
+        with patch("app.services.notification_outbox.SessionLocal", side_effect=lambda: self.TestSession()):
+            with patch("app.services.notification_outbox.send_notification_email", return_value=outcome):
+                self.assertFalse(deliver_notification_delivery(delivery_id))
+        db = self.TestSession()
+        try:
+            row = db.get(NotificationDelivery, delivery_id)
+            self.assertEqual(row.status, "failed")
+            self.assertEqual(row.attempts, 1)
+            self.assertEqual(row.failure_type, "authentication")
+            self.assertEqual(row.last_error, "SMTP authentication failed")
         finally:
             db.close()
 
