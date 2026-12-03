@@ -30,7 +30,7 @@ class SmsDeliveryServiceTests(unittest.TestCase):
         response.json.return_value = {"code": "ok", "message_id": "test-message"}
         response.raise_for_status.return_value = None
 
-        self.assertTrue(send_sms("+2348012345678", "Test message"))
+        outcome = send_sms("+2348012345678", "Test message")\n        self.assertTrue(outcome)\n        self.assertEqual(outcome.provider_reference, "test-message")
         args, kwargs = post.call_args
         self.assertEqual(args[0], "https://api.ng.termii.com/api/sms/send")
         self.assertEqual(kwargs["json"]["to"], "+2348012345678")
