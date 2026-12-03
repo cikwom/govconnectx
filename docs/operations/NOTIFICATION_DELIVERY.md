@@ -55,7 +55,8 @@ The worker writes a database heartbeat at startup, after each delivery in a batc
 System administrators can inspect GET /api/v1/admin/notification-worker-health. The endpoint reports each worker as healthy, stale or error, and includes the poll interval and stale threshold (at least 60 seconds or four polling intervals). A worker that has never started is reported as not_seen. Old process IDs may remain as stale records after a restart; use a stable NOTIFICATION_WORKER_ID when an operator needs continuity across restarts.
 
 This is a worker-liveness signal, not full infrastructure monitoring. Configure deployment-level alerts for API availability, database connectivity, queue age/depth, provider failures, disk/storage health and backup outcomes.
-\n## Delivery states and operator actions
+
+## Delivery states and operator actions
 
 - queued — waiting for first attempt or a scheduled retry.
 - sending — claimed by a worker; stale claims are reclaimed after the lock timeout.
