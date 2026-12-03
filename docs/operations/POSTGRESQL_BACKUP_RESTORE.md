@@ -54,4 +54,4 @@ GovConnectX has an Alembic environment and versioned revisions under backend/mig
 5. Verify the resulting revision with 'alembic current', then deploy/roll the API.
 6. If migration fails, stop rollout and follow the restore/recovery plan; do not blindly downgrade data migrations.
 
-The current application also retains a legacy schema-compatibility bootstrap. This runbook does not remove that path or claim that Alembic is yet the sole schema authority. That transition requires a separately tested migration of existing installations and must not be attempted as an unreviewed production change.
+Non-test application startup now applies the Alembic head before serving requests. The initial baseline revision creates missing tables for a fresh database and validates existing tables before adopting them; later revisions version incremental schema changes, including the legacy schema extensions. The old create_all()/legacy compatibility bootstrap remains limited to isolated test environments. Alembic is the production schema authority; review each revision and take a verified backup before deployment.
