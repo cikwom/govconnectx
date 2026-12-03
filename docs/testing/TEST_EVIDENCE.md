@@ -128,3 +128,38 @@ Copy this section for each manual test session:
 - **Post-merge frontend build:** PASS — [run 44642161784](https://github.com/cikwom/govconnectx/actions/runs/44642161784); Playwright Chromium suite: 10 tests passed.
 - **Additional checks:** translation completeness and automated accessibility source checks passed.
 - **Limitations:** Playwright uses mocked API fixtures. Live-backend invitation persistence, real SMTP delivery, production database/infrastructure and manual mobile, keyboard-only and screen-reader checks remain NOT RUN.
+
+
+## 2026-12-03 — Community Connect completion and platform polish (PRs #88–#100)
+
+All listed pull requests were verified as merged into `main`.
+
+### Community Connect delivery
+- [PR #88](https://github.com/cikwom/govconnectx/pull/88) — public State/LGA feeds; merge commit `460858d3326daa12de08cb9c13f65a2747fad930`.
+- [PR #89](https://github.com/cikwom/govconnectx/pull/89) — public post details and signed-in comments; merge commit `66e2d920571827e37701f6cbd022b68eda4d1ee5`.
+- [PR #90](https://github.com/cikwom/govconnectx/pull/90) — public post composer with image/video selection; merge commit `4b2040c7366ee1755b69d468be01df7d6d82ba0a`.
+- [PR #91](https://github.com/cikwom/govconnectx/pull/91) — likes, replies and sharing; merge commit `f8690f8e9f673067476eaa0b8ab1a9ea182da802`.
+- [PR #92](https://github.com/cikwom/govconnectx/pull/92) — optional LGA live chat; merge commit `b5d77704e5f03d6d8321866ee65c74d5fde9c0a6`.
+- [PR #93](https://github.com/cikwom/govconnectx/pull/93) — live-status browser selector correction; merge commit `dd898be1b663d6b737c839f646e6e5848e6bb841`.
+- [PR #94](https://github.com/cikwom/govconnectx/pull/94) — content reporting, moderation and spam protection; merge commit `a7a86f3f47d383d702a9b6e0445ff05712a909d0`.
+
+### Reliability and UX polish
+- [PR #95](https://github.com/cikwom/govconnectx/pull/95) — citizen dashboard loading/retry states; merge commit `fe535464a054b05c2b7d48b1ba7737a2e43c3653`.
+- [PR #96](https://github.com/cikwom/govconnectx/pull/96) — Community Connect timestamps/loading/empty states; merge commit `38db657050719e4ad21c1b5dcafa1ebb8bc5af51`.
+- [PR #97](https://github.com/cikwom/govconnectx/pull/97) — citizen notifications inbox; merge commit `25cbd2f0fa62612d1b1164332d4aca5b4c2fe706`.
+- [PR #98](https://github.com/cikwom/govconnectx/pull/98) — admin command-centre usability; merge commit `58fd27fec28951e8554a01e5794d04dfaf50a580`.
+- [PR #99](https://github.com/cikwom/govconnectx/pull/99) — mobile navigation/accessibility polish; merge commit `91590ef45dd3fd0f84adbc681926d6ddb141cfcd`.
+- [PR #100](https://github.com/cikwom/govconnectx/pull/100) — Playwright test dependency; merge commit `58cd85f0b2991d9523e350a0893cf2cec10dcfe6`.
+
+### Exact latest merge-commit checks — PR #100
+- **Commit:** `58cd85f0b2991d9523e350a0893cf2cec10dcfe6`
+- **Backend syntax and tests:** PASS.
+- **backend-tests:** PASS.
+- **frontend-build:** PASS.
+- **Frontend typecheck and production build:** PASS.
+- **Overall:** 4/4 reported GitHub Actions checks completed successfully.
+- **Live-backend integration:** NOT RUN / not established by these checks.
+- **Production storage, malware scanning, SMTP/SMS provider behavior and backup restoration:** NOT RUN.
+- **Manual accessibility and native-speaker translation acceptance:** NOT RUN.
+
+The PR merge state and merge commit SHAs were checked directly against GitHub. Do not infer unreported test counts or production readiness from these records.

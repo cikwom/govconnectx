@@ -51,7 +51,9 @@ Run backend and frontend in separate terminals for browser checks. See the root 
 
 ## Current baseline
 
-See [TEST_EVIDENCE.md](TEST_EVIDENCE.md) for the exact Phase 6 CI run IDs and outstanding manual checks.
+Latest observed main commit: `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100). All four reported GitHub Actions checks on that exact merge commit passed. PRs #88–#94 completed the Community Connect phases; PRs #95–#100 added reliability and UX polish. See [TEST_EVIDENCE.md](TEST_EVIDENCE.md) for the merged PR record and exact check results.
+
+The Playwright suite uses mocked API fixtures. Live-backend integration, production infrastructure/provider checks and manual accessibility acceptance remain NOT RUN.
 
 ## Geographical Zones Phase 2 test coverage
 
