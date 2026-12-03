@@ -46,15 +46,18 @@ Report auto-routing, assignment, status changes and escalations create durable n
 - Email is queued when email notifications are enabled (or no preference record exists).
 - SMS is queued only for an active account with a verified phone number, explicit SMS consent and no recorded consent revocation.
 - SMS content is intentionally brief and does not include report titles or user-submitted content.
-- The API attempts new deliveries; a separate worker processes scheduled retries and reclaims stale `sending` rows.
-- Retry attempts are bounded (five total); failures are retained for admin monitoring rather than silently discarded.
+- The API queues durable delivery rows; a separate worker processes due deliveries, reclaims stale `sending` rows, and runs retention cleanup.
+- Retry attempts are bounded; transient and permanent failures are classified and retained for administrator review.
+- Termii message references and provider delivery receipts are persisted. The Termii delivery-report webhook verifies the configured HMAC-SHA512 signature before updating delivery state.
+- Administrators can review dead-letter deliveries and replay eligible failures through an audited action.
+- Account activity, current destination, verified phone number and current SMS consent are rechecked before dispatch and manual replay.
 - Admin monitoring masks destination addresses/numbers and does not expose message bodies.
 
 Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and TLS settings) and Termii (`TERMII_API_KEY`, `TERMII_SENDER_ID`, optional `TERMII_API_URL` and `SMS_TIMEOUT_SECONDS`) in both the API and worker environments. Use verified sender identities and provider delivery monitoring.
 
 Deploy the worker as a separate background process using `python -m app.workers.notification_worker`, the same `DATABASE_URL`, and the same delivery-provider secrets as the API. See [NOTIFICATION_OUTBOX.md](NOTIFICATION_OUTBOX.md) and [SMS_NOTIFICATIONS.md](SMS_NOTIFICATIONS.md).
 
-**Delivery is at-least-once, not exactly-once.** A process crash after a provider accepts a message but before GovConnectX records success can cause a duplicate. Provider acceptance is not proof of handset/mailbox delivery. Provider receipt webhooks, permanent-failure classification and dead-letter review are not yet implemented. Do not rely on email/SMS for emergency dispatch.
+**Delivery is at-least-once, not exactly-once.** A process crash after a provider accepts a message but before GovConnectX records success can cause a duplicate. A provider receipt is evidence reported by that provider, not proof that a person read the message. Production SMTP/Termii credentials, sender verification, webhook registration, worker supervision and live provider delivery tests still require deployment configuration. Do not rely on email/SMS for emergency dispatch.
 
 ## Backup and recovery requirements
 
@@ -72,7 +75,7 @@ Do not claim that backups are active until provider settings and a restore test 
 
 ## Remaining production security work
 
-- Add provider delivery-receipt webhooks and permanent-failure classification.
+- Configure production SMTP/Termii credentials, sender identities and the signed Termii delivery-report webhook; supervise the separate worker.
 - Add periodic malware rescanning, quarantine/review and orphaned-object cleanup.
 - Complete formal data retention/deletion workflows and a privacy impact assessment.
 - Review authentication token storage and hardened refresh/session handling.
@@ -81,32 +84,45 @@ Do not claim that backups are active until provider settings and a restore test 
 
 ## Versioned database migration foundation
 
-Alembic is now configured under `backend/alembic.ini` with application metadata registered from every model module. New schema changes should be introduced as reviewed, immutable migration revisions rather than adding more ad-hoc SQL to application startup.
+Alembic is the production schema-change mechanism under `backend/alembic.ini`.
+Application startup applies `alembic upgrade head` before geographic seeding
+or serving requests. Fresh databases are bootstrapped by the Alembic baseline;
+existing complete schemas are validated and adopted. Revision
+`20261204_0010` versions the legacy extensions that were previously applied
+through ad-hoc startup SQL.
 
-### Existing-schema adoption (phase 1)
-
-The first revision, `20261123_0001`, is intentionally a validation-only baseline. It checks that every registered application table and column already exists, then lets Alembic record the starting revision. It does not create, rename, or drop application tables and does not rewrite citizen data. This avoids falsely treating a production database with unknown history as an empty database.
-
-For an existing or new installation using the current bootstrap:
+### Fresh and existing databases
 
 1. Back up the database before any schema operation.
-2. Set the same `DATABASE_URL` and environment values used by the API.
-3. Start the backend once so the current `create_all()` and legacy idempotent schema extension can finish.
-4. From the `backend` directory, run `alembic upgrade head`.
-5. Confirm `alembic current` reports `20261123_0001` and run the backend test suite.
+2. Set `DATABASE_URL` to the intended database. Production must use the
+   provider-issued managed PostgreSQL connection string stored as a backend
+   secret.
+3. Start the API. Alembic creates absent tables, validates existing tables,
+   and applies the ordered revisions before the API seeds geographic data.
+4. Confirm the deployed revision with `python -m alembic current` from the
+   `backend` directory.
 
-Example commands:
+The baseline is additive: it creates absent tables but does not replace
+existing tables or remove rows. If an existing table is incomplete, migration
+startup fails with a diagnostic rather than stamping an incomplete schema.
+Do not use `alembic stamp head` to bypass validation.
+
+Useful commands:
 
 ```powershell
 cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-# Stop the API after startup has completed, then:
-alembic upgrade head
-alembic current
+python -m alembic current
+python -m alembic history
+python -m alembic upgrade head
 ```
 
-Do not run the baseline against a database that has not completed application bootstrap. It fails with a list of missing tables/columns instead of stamping an incomplete schema. Do not use `alembic stamp` to bypass that validation.
+Revision `20261204_0010` intentionally blocks downgrade because the migrated
+columns may contain live report, user and geography data. Recover from a
+verified backup or create a data-preserving forward migration; do not assume
+a code rollback reverses a database migration.
 
-### Transitional limitation
-
-Phase 1 establishes revision tracking and safe adoption; it does not yet replace `Base.metadata.create_all()` or `migrate_existing_schema()` at application startup. Those legacy mechanisms remain in place until a separately reviewed, immutable initial schema migration and a tested rollout/rollback plan are available. Do not claim that all production schema changes are now Alembic-managed. A live managed-PostgreSQL migration and rollback drill still requires a configured provider database and a verified backup.
+The CI pipeline now runs the complete migration chain against an ephemeral
+PostgreSQL service and exercises a real custom-format backup/restore roundtrip.
+This is repeatable compatibility evidence, not a production restore drill.
+Managed database provisioning, scheduled backups, object-store recovery and
+a staging restore exercise remain separate operational tasks.
