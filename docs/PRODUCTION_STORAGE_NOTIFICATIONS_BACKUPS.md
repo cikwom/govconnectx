@@ -84,39 +84,39 @@ Do not claim that backups are active until provider settings and a restore test 
 
 ## Versioned database migration foundation
 
-Alembic is the production schema-change mechanism under \`backend/alembic.ini\`.
-Application startup applies \`alembic upgrade head\` before geographic seeding
+Alembic is the production schema-change mechanism under `backend/alembic.ini`.
+Application startup applies `alembic upgrade head` before geographic seeding
 or serving requests. Fresh databases are bootstrapped by the Alembic baseline;
 existing complete schemas are validated and adopted. Revision
-\`20261204_0010\` versions the legacy extensions that were previously applied
+`20261204_0010` versions the legacy extensions that were previously applied
 through ad-hoc startup SQL.
 
 ### Fresh and existing databases
 
 1. Back up the database before any schema operation.
-2. Set \`DATABASE_URL\` to the intended database. Production must use the
+2. Set `DATABASE_URL` to the intended database. Production must use the
    provider-issued managed PostgreSQL connection string stored as a backend
    secret.
 3. Start the API. Alembic creates absent tables, validates existing tables,
    and applies the ordered revisions before the API seeds geographic data.
-4. Confirm the deployed revision with \`python -m alembic current\` from the
-   \`backend\` directory.
+4. Confirm the deployed revision with `python -m alembic current` from the
+   `backend` directory.
 
 The baseline is additive: it creates absent tables but does not replace
 existing tables or remove rows. If an existing table is incomplete, migration
 startup fails with a diagnostic rather than stamping an incomplete schema.
-Do not use \`alembic stamp head\` to bypass validation.
+Do not use `alembic stamp head` to bypass validation.
 
 Useful commands:
 
-\`\`\`powershell
+```powershell
 cd backend
 python -m alembic current
 python -m alembic history
 python -m alembic upgrade head
-\`\`\`
+```
 
-Revision \`20261204_0010\` intentionally blocks downgrade because the migrated
+Revision `20261204_0010` intentionally blocks downgrade because the migrated
 columns may contain live report, user and geography data. Recover from a
 verified backup or create a data-preserving forward migration; do not assume
 a code rollback reverses a database migration.
