@@ -42,11 +42,20 @@ The worker waits for the notification schema, polls due outbox rows, retries tra
 
 - NOTIFICATION_WORKER_POLL_SECONDS (minimum 5; default 15).
 - NOTIFICATION_WORKER_BATCH_SIZE (1–100; default 25).
+- NOTIFICATION_WORKER_ID — optional stable operator-assigned identifier; otherwise the worker uses hostname and process ID.
 - LOG_LEVEL (default INFO).
 
 Run the worker as a separate process/service from the FastAPI web process. Configure process supervision, restart policy, log collection and health alerts in the deployment platform. Do not run an unbounded worker loop inside an API request or web-server startup hook.
 
-## Delivery states and operator actions
+
+## Worker liveness and administrator monitoring
+
+The worker writes a database heartbeat at startup, after each delivery in a batch, and after each completed cycle. A failed cycle records an error state; a subsequent healthy cycle clears it. Heartbeats contain only the worker identifier, worker type, liveness/success timestamps and a sanitized error label.
+
+System administrators can inspect GET /api/v1/admin/notification-worker-health. The endpoint reports each worker as healthy, stale or error, and includes the poll interval and stale threshold (at least 60 seconds or four polling intervals). A worker that has never started is reported as not_seen. Old process IDs may remain as stale records after a restart; use a stable NOTIFICATION_WORKER_ID when an operator needs continuity across restarts.
+
+This is a worker-liveness signal, not full infrastructure monitoring. Configure deployment-level alerts for API availability, database connectivity, queue age/depth, provider failures, disk/storage health and backup outcomes.
+\n## Delivery states and operator actions
 
 - queued — waiting for first attempt or a scheduled retry.
 - sending — claimed by a worker; stale claims are reclaimed after the lock timeout.
