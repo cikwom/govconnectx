@@ -128,6 +128,58 @@ class NotificationWorkerHealthTests(unittest.TestCase):
         finally:
             db.close()
 
+
+    def test_health_endpoint_reports_recent_worker_cycle_errors(self):
+        now = datetime.now(timezone.utc)
+        db = self.TestSession()
+        try:
+            db.add(NotificationWorkerHeartbeat(
+                worker_id="notification-worker-error",
+                worker_type="notification",
+                status="error",
+                last_seen_at=now,
+                last_success_at=now - timedelta(minutes=2),
+                last_error="Notification worker cycle failed",
+            ))
+            db.commit()
+        finally:
+            db.close()
+
+        response = self.client.get(
+            "/api/v1/admin/notification-worker-health",
+            headers=self.headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["overall_status"], "degraded")
+        self.assertEqual(payload["summary"]["error"], 1)
+        self.assertEqual(payload["workers"][0]["health"], "error")
+        self.assertEqual(payload["workers"][0]["last_error"], "Notification worker cycle failed")
+
+    def test_new_worker_prunes_heartbeat_records_older_than_thirty_days(self):
+        db = self.TestSession()
+        try:
+            db.add(NotificationWorkerHeartbeat(
+                worker_id="notification-worker-expired",
+                worker_type="notification",
+                status="running",
+                last_seen_at=datetime.now(timezone.utc) - timedelta(days=31),
+                last_success_at=datetime.now(timezone.utc) - timedelta(days=31),
+            ))
+            db.commit()
+        finally:
+            db.close()
+
+        with patch("app.services.worker_heartbeat.SessionLocal", side_effect=lambda: self.TestSession()):
+            record_worker_heartbeat("notification-worker-new", status="running")
+
+        db = self.TestSession()
+        try:
+            self.assertIsNone(db.get(NotificationWorkerHeartbeat, "notification-worker-expired"))
+            self.assertIsNotNone(db.get(NotificationWorkerHeartbeat, "notification-worker-new"))
+        finally:
+            db.close()
+
     def test_worker_health_endpoint_requires_system_admin(self):
         response = self.client.get("/api/v1/admin/notification-worker-health")
         self.assertEqual(response.status_code, 401)
