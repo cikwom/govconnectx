@@ -54,7 +54,7 @@ Run the worker as a separate process/service from the FastAPI web process. Confi
 - delivered — Termii reported handset delivery.
 - failed — permanent provider failure, terminal delivery receipt failure, or exhausted retry budget. This is the dead-letter state.
 
-The system classifies SMTP authentication/permanent response errors and Termii HTTP 4xx errors (except timeout/rate-limit retry cases) as non-retryable. Network failures, SMTP temporary responses and Termii 5xx/408/425/429 responses are retryable within the configured attempt budget.
+The system rechecks account activity, current email address, verified phone number and SMS consent immediately before each worker attempt. A queued SMS is dead-lettered rather than sent if the recipient withdraws consent or changes their verified number. Administrator replay performs the same eligibility check. The system classifies SMTP authentication/permanent response errors and Termii HTTP 4xx errors (except timeout/rate-limit retry cases) as non-retryable. Network failures, SMTP temporary responses and Termii 5xx/408/425/429 responses are retryable within the configured attempt budget.
 
 System administrators can inspect masked destinations, provider references, receipt state and failure classification at GET /api/v1/admin/notification-deliveries. After reviewing the cause and correcting the underlying issue, an administrator can explicitly requeue a failed row with POST /api/v1/admin/notification-deliveries/{id}/retry. The action resets the retry budget on the same outbox record and writes an audit event; it does not create a duplicate notification row.
 
