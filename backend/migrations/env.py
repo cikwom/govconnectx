@@ -38,6 +38,7 @@ from app.models.password_reset_token import PasswordResetToken  # noqa: F401
 from app.models.phone_verification import PhoneVerification  # noqa: F401
 from app.models.staff_invitation import StaffInvitation  # noqa: F401
 from app.models.user_preference import UserPreference  # noqa: F401
+from app.models.notification_worker_heartbeat import NotificationWorkerHeartbeat  # noqa: F401
 
 config = context.config
 
