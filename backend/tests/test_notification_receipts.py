@@ -16,6 +16,7 @@ from app.main import app
 from app.models.audit_event import AuditEvent
 from app.models.notification_delivery import NotificationDelivery
 from app.models.user import User
+from app.models.user_preference import UserPreference
 
 
 class NotificationReceiptTests(unittest.TestCase):
@@ -50,6 +51,7 @@ class NotificationReceiptTests(unittest.TestCase):
         try:
             db.query(NotificationDelivery).delete()
             db.query(AuditEvent).delete()
+            db.query(UserPreference).delete()
             db.query(User).delete()
             citizen = User(
                 email="receipt-citizen@example.test",
@@ -65,7 +67,15 @@ class NotificationReceiptTests(unittest.TestCase):
                 role="system_admin",
                 is_active=True,
             )
+            citizen.phone_number = "+2348012345678"
+            citizen.phone_verified_at = datetime.now(timezone.utc)
             db.add_all([citizen, admin])
+            db.flush()
+            db.add(UserPreference(
+                user_id=citizen.id,
+                sms_notifications=True,
+                sms_consent_at=datetime.now(timezone.utc),
+            ))
             db.commit()
             self.citizen_id = citizen.id
             self.admin_headers = {
@@ -163,6 +173,30 @@ class NotificationReceiptTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 202)
         self.assertFalse(response.json()["matched"])
+
+
+    def test_admin_cannot_requeue_sms_after_consent_is_withdrawn(self):
+        delivery_id = self.create_delivery(status="failed", provider_reference=None)
+        db = self.TestSession()
+        try:
+            preference = db.query(UserPreference).filter(UserPreference.user_id == self.citizen_id).one()
+            preference.sms_notifications = False
+            preference.sms_consent_revoked_at = datetime.now(timezone.utc)
+            db.commit()
+        finally:
+            db.close()
+
+        response = self.client.post(
+            f"/api/v1/admin/notification-deliveries/{delivery_id}/retry",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("consent", response.json()["detail"].lower())
+        db = self.TestSession()
+        try:
+            self.assertEqual(db.get(NotificationDelivery, delivery_id).status, "failed")
+        finally:
+            db.close()
 
     def test_admin_can_requeue_failed_delivery_and_audit_action(self):
         delivery_id = self.create_delivery(status="failed", provider_reference=None)

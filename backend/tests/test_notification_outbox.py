@@ -68,6 +68,16 @@ class NotificationOutboxTests(unittest.TestCase):
     def create_delivery(self, *, channel="email", attempts=0, max_attempts=5, status="queued", due=True):
         db = self.TestSession()
         try:
+            if channel == "sms":
+                user = db.get(User, self.user_id)
+                user.phone_number = "+2348012345678"
+                user.phone_verified_at = datetime.now(timezone.utc)
+                preference = UserPreference(
+                    user_id=user.id,
+                    sms_notifications=True,
+                    sms_consent_at=datetime.now(timezone.utc),
+                )
+                db.add(preference)
             delivery = NotificationDelivery(
                 recipient_user_id=self.user_id,
                 channel=channel,
@@ -166,6 +176,31 @@ class NotificationOutboxTests(unittest.TestCase):
             self.assertEqual(row.attempts, 1)
             self.assertEqual(row.failure_type, "authentication")
             self.assertEqual(row.last_error, "SMTP authentication failed")
+        finally:
+            db.close()
+
+
+    def test_queued_sms_is_not_sent_after_consent_is_withdrawn(self):
+        delivery_id = self.create_delivery(channel="sms")
+        db = self.TestSession()
+        try:
+            preference = db.query(UserPreference).filter(UserPreference.user_id == self.user_id).one()
+            preference.sms_notifications = False
+            preference.sms_consent_revoked_at = datetime.now(timezone.utc)
+            db.commit()
+        finally:
+            db.close()
+
+        with patch("app.services.notification_outbox.SessionLocal", side_effect=lambda: self.TestSession()):
+            with patch("app.services.notification_outbox.send_sms") as send:
+                self.assertFalse(deliver_notification_delivery(delivery_id))
+                send.assert_not_called()
+        db = self.TestSession()
+        try:
+            row = db.get(NotificationDelivery, delivery_id)
+            self.assertEqual(row.status, "failed")
+            self.assertEqual(row.failure_type, "recipient_ineligible")
+            self.assertEqual(row.last_error, "SMS consent is not active")
         finally:
             db.close()
 
