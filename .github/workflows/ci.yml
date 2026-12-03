@@ -98,12 +98,12 @@ jobs:
           cat > "$HOME/postgres16-client-bin/pg_dump" <<'EOF'
           #!/usr/bin/env bash
           set -Eeuo pipefail
-          docker run --rm --user "$(id -u):$(id -g)" --network host -v /tmp:/tmp -e PGPASSFILE="\${PGPASSFILE:-}" postgres:16 pg_dump "$@"
+          docker run --rm --user "$(id -u):$(id -g)" --network host -v /tmp:/tmp -e PGPASSFILE="${PGPASSFILE:-}" postgres:16 pg_dump "$@"
           EOF
           cat > "$HOME/postgres16-client-bin/pg_restore" <<'EOF'
           #!/usr/bin/env bash
           set -Eeuo pipefail
-          docker run --rm --user "$(id -u):$(id -g)" --network host -v /tmp:/tmp -e PGPASSFILE="\${PGPASSFILE:-}" postgres:16 pg_restore "$@"
+          docker run --rm --user "$(id -u):$(id -g)" --network host -v /tmp:/tmp -e PGPASSFILE="${PGPASSFILE:-}" postgres:16 pg_restore "$@"
           EOF
           chmod +x "$HOME/postgres16-client-bin/pg_dump" "$HOME/postgres16-client-bin/pg_restore"
           echo "$HOME/postgres16-client-bin" >> "$GITHUB_PATH"
