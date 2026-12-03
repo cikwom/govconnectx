@@ -64,6 +64,20 @@ def send_notification_email(to_email: str, subject: str, body: str) -> DeliveryO
     except smtplib.SMTPAuthenticationError:
         logger.exception("SMTP authentication failed for GovConnectX notification")
         return DeliveryOutcome(False, failure_type="authentication", retryable=False, error_message="SMTP authentication failed")
+    except smtplib.SMTPRecipientsRefused as exc:
+        codes = []
+        for refusal in exc.recipients.values():
+            try:
+                codes.append(int(refusal[0]))
+            except (TypeError, ValueError, IndexError):
+                continue
+        retryable = not codes or any(code < 500 for code in codes)
+        return DeliveryOutcome(
+            False,
+            failure_type="recipient_rejected",
+            retryable=retryable,
+            error_message="SMTP server refused the recipient",
+        )
     except smtplib.SMTPResponseException as exc:
         logger.warning("SMTP returned response code %s for notification delivery", exc.smtp_code)
         retryable = int(exc.smtp_code) < 500
