@@ -9,6 +9,7 @@ from app.models.report_assignment import ReportAssignment
 from app.models.report_attachment import ReportAttachment
 from app.models.report_history import ReportComment, ReportStatusHistory
 from app.models.user import User
+from app.models.notification_worker_heartbeat import NotificationWorkerHeartbeat
 
 __all__ = [
     "Community",
@@ -31,5 +32,6 @@ __all__ = [
     "ReportStatusHistory",
     "State",
     "User",
+    "NotificationWorkerHeartbeat",
     "Ward",
 ]
