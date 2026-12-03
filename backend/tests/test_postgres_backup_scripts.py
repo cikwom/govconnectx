@@ -54,6 +54,7 @@ class PostgreSQLBackupScriptTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("secret", log.read_text(encoding="utf-8"))
+            self.assertIn("--dbname=postgresql://backup-user@db.example.test/govconnect", log.read_text(encoding="utf-8"))
             archives = list(backup_dir.glob("*.dump"))
             self.assertEqual(len(archives), 1)
             self.assertEqual(archives[0].read_bytes(), b"test-dump")
