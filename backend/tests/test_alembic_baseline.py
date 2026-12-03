@@ -72,7 +72,7 @@ class AlembicBaselineTests(unittest.TestCase):
                             text("SELECT version_num FROM alembic_version")
                         ).scalar_one()
 
-                self.assertEqual(revision, "20261204_0010")
+                self.assertEqual(revision, "20261204_0011")
                 self.assertTrue({"users", "reports", "community_posts", "community_content_reports"}.issubset(tables))
             finally:
                 engine.dispose()
@@ -107,7 +107,7 @@ class AlembicBaselineTests(unittest.TestCase):
                             text("SELECT email FROM users WHERE id = 91")
                         ).scalar_one()
 
-                self.assertEqual(revision, "20261204_0010")
+                self.assertEqual(revision, "20261204_0011")
                 self.assertEqual(existing_user, "existing@example.test")
             finally:
                 engine.dispose()

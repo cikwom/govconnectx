@@ -114,7 +114,7 @@ jobs:
         working-directory: backend
         run: |
           python -m alembic upgrade head
-          python -m alembic current | grep "20261204_0010"
+          python -m alembic current | grep "20261204_0011"
       - name: Verify a real PostgreSQL backup and restore roundtrip
         working-directory: backend
         run: |

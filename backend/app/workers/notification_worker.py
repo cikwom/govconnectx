@@ -1,6 +1,7 @@
 import logging
 import os
 import signal
+import socket
 import threading
 import time
 
@@ -9,12 +10,13 @@ from sqlalchemy import inspect
 from app.database import engine
 from app.services.data_retention import run_retention_cleanup
 from app.services.notification_outbox import process_due_deliveries
+from app.services.worker_heartbeat import record_worker_heartbeat
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("govconnectx.notification_worker")
 
 STOP_EVENT = threading.Event()
-REQUIRED_TABLES = {"notification_deliveries", "phone_verifications"}
+REQUIRED_TABLES = {"notification_deliveries", "phone_verifications", "notification_worker_heartbeats"}
 
 
 def install_signal_handlers(stop_event=STOP_EVENT):
@@ -73,11 +75,14 @@ def main(stop_event=None, install_signals=True):
 
     poll_seconds = _read_int_setting("NOTIFICATION_WORKER_POLL_SECONDS", 15, 5, 3600)
     batch_size = _read_int_setting("NOTIFICATION_WORKER_BATCH_SIZE", 25, 1, 100)
+    worker_id = (os.getenv("NOTIFICATION_WORKER_ID") or f"{socket.gethostname()}:{os.getpid()}")[:120]
     logger.info(
-        "GovConnectX notification worker started (poll=%ss, batch=%s)",
+        "GovConnectX notification worker started (id=%s, poll=%ss, batch=%s)",
+        worker_id,
         poll_seconds,
         batch_size,
     )
+    record_worker_heartbeat(worker_id, status="running")
 
     last_cleanup = time.monotonic() - 86400
     while not stop_event.is_set():
@@ -87,11 +92,20 @@ def main(stop_event=None, install_signals=True):
                 logger.info("Retention cleanup completed: %s", counts)
                 last_cleanup = time.monotonic()
 
-            processed = process_due_deliveries(batch_size=batch_size)
+            processed = process_due_deliveries(
+                batch_size=batch_size,
+                heartbeat_callback=lambda: record_worker_heartbeat(worker_id, status="running"),
+            )
             if processed:
                 logger.info("Processed %s notification deliveries", processed)
+            record_worker_heartbeat(worker_id, status="running")
         except Exception:
             logger.exception("Notification worker cycle failed")
+            record_worker_heartbeat(
+                worker_id,
+                status="error",
+                last_error="Notification worker cycle failed",
+            )
 
         # Event.wait allows SIGTERM/SIGINT to interrupt the idle period.
         stop_event.wait(poll_seconds)
