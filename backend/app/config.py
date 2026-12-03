@@ -39,3 +39,15 @@ def resolve_allowed_hosts(environment: str, configured: str | None) -> list[str]
                 raise RuntimeError("ALLOWED_HOSTS entries must be hostnames without schemes or paths")
         return hosts
     return hosts or ["*"]
+
+
+def resolve_access_token_minutes(configured: str | None) -> int:
+    """Keep bearer access tokens short-lived and reject unsafe deployment values."""
+    raw_value = (configured or "30").strip()
+    try:
+        minutes = int(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("ACCESS_TOKEN_MINUTES must be an integer between 5 and 120") from exc
+    if not 5 <= minutes <= 120:
+        raise RuntimeError("ACCESS_TOKEN_MINUTES must be between 5 and 120")
+    return minutes
