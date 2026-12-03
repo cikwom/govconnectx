@@ -1,6 +1,6 @@
 import unittest
 
-from app.config import resolve_allowed_hosts, resolve_cors_origins
+from app.config import resolve_access_token_minutes, resolve_allowed_hosts, resolve_cors_origins
 
 
 class ProductionSecurityConfigurationTests(unittest.TestCase):
@@ -10,6 +10,14 @@ class ProductionSecurityConfigurationTests(unittest.TestCase):
             ["http://localhost:5173", "http://127.0.0.1:5173"],
         )
         self.assertEqual(resolve_allowed_hosts("development", None), ["*"])
+
+    def test_access_token_lifetime_is_bounded(self):
+        self.assertEqual(resolve_access_token_minutes(None), 30)
+        self.assertEqual(resolve_access_token_minutes("5"), 5)
+        self.assertEqual(resolve_access_token_minutes("120"), 120)
+        for value in ("4", "121", "0", "-1", "not-a-number"):
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                resolve_access_token_minutes(value)
 
     def test_production_requires_explicit_https_cors_origins(self):
         with self.assertRaises(RuntimeError):
