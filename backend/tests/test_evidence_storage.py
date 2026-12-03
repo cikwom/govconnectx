@@ -24,7 +24,7 @@ class FakeS3Client:
 
 
 class FakeClamAVConnection:
-    def __init__(self, response=b"stream: OK\\0"):
+    def __init__(self, response=b"stream: OK\0"):
         self.response = response
         self.sent = []
         self.timeout = None
@@ -116,7 +116,7 @@ class EvidenceStorageTests(unittest.TestCase):
                 evidence_storage.scan_bytes(b"safe-test-data")
 
     def test_clamav_instream_protocol_accepts_clean_response(self):
-        connection = FakeClamAVConnection(b"stream: OK\\0")
+        connection = FakeClamAVConnection(b"stream: OK\0")
         with patch.dict(os.environ, {
             "ENVIRONMENT": "production",
             "CLAMAV_HOST": "clamav.internal",
@@ -125,12 +125,12 @@ class EvidenceStorageTests(unittest.TestCase):
             with patch.object(evidence_storage.socket, "create_connection", return_value=connection):
                 evidence_storage.scan_bytes(b"safe-test-data")
 
-        self.assertEqual(connection.sent[0], b"zINSTREAM\\0")
+        self.assertEqual(connection.sent[0], b"zINSTREAM\0")
         self.assertEqual(connection.sent[-1], struct.pack("!I", 0))
         self.assertEqual(connection.timeout, 10.0)
 
     def test_clamav_infected_response_rejects_the_upload(self):
-        connection = FakeClamAVConnection(b"stream: Eicar-Test-Signature FOUND\\0")
+        connection = FakeClamAVConnection(b"stream: Eicar-Test-Signature FOUND\0")
         with patch.dict(os.environ, {
             "ENVIRONMENT": "production",
             "CLAMAV_HOST": "clamav.internal",
