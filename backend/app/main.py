@@ -64,7 +64,6 @@ def apply_database_migrations():
 runtime_environment = os.getenv("ENVIRONMENT", "development").strip().lower()
 cors_origins = resolve_cors_origins(runtime_environment, os.getenv("CORS_ORIGINS"))
 allowed_hosts = resolve_allowed_hosts(runtime_environment, os.getenv("ALLOWED_HOSTS"))
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
@@ -72,6 +71,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 
 @app.middleware("http")
