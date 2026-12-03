@@ -1,9 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const states = [{ code: "LA", name: "Lagos", geopolitical_zone: "South West" }];
 const lgas = [{ code: "IKE", name: "Ikeja", state_code: "LA" }];
 
-async function mockLocationDirectory(page) {
+async function mockLocationDirectory(page: Page) {
   await page.route("http://localhost:8000/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/v1/locations/states") {
