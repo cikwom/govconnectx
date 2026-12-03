@@ -26,9 +26,10 @@ Terminate TLS at the trusted ingress/load balancer and redirect HTTP to HTTPS th
 
 Login now enforces both:
 - 5 failed attempts per email/IP pair in a rolling 15-minute window.
+- 20 failed attempts per account across IP addresses in a rolling 15-minute window.
 - 20 failed attempts per source IP across accounts in a rolling 15-minute window.
 
-Throttle keys are SHA-256 digests; raw email/IP pairs are not stored in the login-attempt throttle table. Successful login clears the account/IP-pair bucket, while the broader IP bucket remains until its rolling window expires. Responses use HTTP 429 and Retry-After.
+Throttle keys are SHA-256 digests; raw email/IP pairs are not stored in the login-attempt throttle table. Successful login clears the account-wide and email/IP-pair buckets, while the broader source-IP bucket remains until its rolling window expires. Responses use HTTP 429 and Retry-After.
 
 The application does not trust arbitrary X-Forwarded-For headers. If deployed behind a reverse proxy, configure the ASGI server's proxy-header handling and trusted proxy IP list at the infrastructure layer; never trust forwarded headers from arbitrary clients. Ensure the API sees the actual client IP, otherwise all users behind one untrusted proxy may share a rate-limit bucket.
 
