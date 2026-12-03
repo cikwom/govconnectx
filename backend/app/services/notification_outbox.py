@@ -183,7 +183,7 @@ def deliver_notification_delivery(delivery_id: int) -> bool:
         db.close()
 
 
-def process_due_deliveries(batch_size: int = 25) -> int:
+def process_due_deliveries(batch_size: int = 25, heartbeat_callback=None) -> int:
     """Retry queued deliveries and reclaim jobs abandoned by a crashed worker."""
     now = datetime.now(timezone.utc)
     stale_before = now - LOCK_TIMEOUT
@@ -209,4 +209,6 @@ def process_due_deliveries(batch_size: int = 25) -> int:
     for delivery_id in ids:
         if deliver_notification_delivery(delivery_id):
             processed += 1
+        if heartbeat_callback is not None:
+            heartbeat_callback()
     return processed
