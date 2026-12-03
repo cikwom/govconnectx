@@ -1,22 +1,24 @@
 import logging
 import os
 import smtplib
+from email.message import EmailMessage
+
 from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.models.user_preference import UserPreference
-from email.message import EmailMessage
+from app.services.delivery_result import DeliveryOutcome
 
 logger = logging.getLogger(__name__)
 
 
-def send_notification_email(to_email: str, subject: str, body: str) -> bool:
-    """Send a minimal notification email; missing provider configuration is a safe no-op."""
+def send_notification_email(to_email: str, subject: str, body: str) -> DeliveryOutcome:
+    """Send a notification email and classify failures for safe outbox retry."""
     host = os.getenv("SMTP_HOST")
     sender = os.getenv("SMTP_FROM") or os.getenv("SMTP_USER")
     if not host or not sender:
         logger.info("Email notification skipped because SMTP is not configured")
-        return False
+        return DeliveryOutcome(False, failure_type="configuration", retryable=True, error_message="SMTP is not configured")
 
     message = EmailMessage()
     message["Subject"] = subject[:180]
@@ -35,10 +37,7 @@ def send_notification_email(to_email: str, subject: str, body: str) -> bool:
     use_tls = os.getenv("SMTP_USE_TLS", "true").strip().lower() in ("1", "true", "yes")
 
     try:
-        if use_ssl:
-            client = smtplib.SMTP_SSL(host, port, timeout=timeout)
-        else:
-            client = smtplib.SMTP(host, port, timeout=timeout)
+        client = smtplib.SMTP_SSL(host, port, timeout=timeout) if use_ssl else smtplib.SMTP(host, port, timeout=timeout)
         with client:
             client.ehlo()
             if use_tls and not use_ssl:
@@ -46,12 +45,32 @@ def send_notification_email(to_email: str, subject: str, body: str) -> bool:
                 client.ehlo()
             if username and password:
                 client.login(username, password)
-            client.send_message(message)
-        return True
+            refused = client.send_message(message)
+        if refused:
+            codes = [int(value[0]) for value in refused.values() if value and str(value[0]).isdigit()]
+            retryable = not codes or any(code < 500 for code in codes)
+            return DeliveryOutcome(
+                False,
+                failure_type="recipient_rejected",
+                retryable=retryable,
+                error_message="SMTP server refused one or more recipients",
+            )
+        return DeliveryOutcome(True, provider_status="accepted")
+    except smtplib.SMTPAuthenticationError:
+        logger.exception("SMTP authentication failed for GovConnectX notification")
+        return DeliveryOutcome(False, failure_type="authentication", retryable=False, error_message="SMTP authentication failed")
+    except smtplib.SMTPResponseException as exc:
+        logger.warning("SMTP returned response code %s for notification delivery", exc.smtp_code)
+        retryable = int(exc.smtp_code) < 500
+        return DeliveryOutcome(
+            False,
+            failure_type="smtp_permanent" if not retryable else "smtp_temporary",
+            retryable=retryable,
+            error_message=f"SMTP rejected delivery (code {exc.smtp_code})",
+        )
     except (OSError, smtplib.SMTPException):
         logger.exception("Could not deliver GovConnectX notification email")
-        return False
-
+        return DeliveryOutcome(False, failure_type="network", retryable=True, error_message="SMTP connection or delivery failed")
 
 
 def queue_notification_email(db: Session, background_tasks, recipient_user_id: int, subject: str, body: str) -> None:
