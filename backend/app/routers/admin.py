@@ -687,13 +687,13 @@ def _mask_delivery_destination(channel: str, destination: str) -> str:
 
 @router.get("/notification-deliveries")
 def list_notification_deliveries(
-    delivery_status: str | None = Query(default=None, alias="status", pattern="^(queued|sending|sent|failed)$"),
+    delivery_status: str | None = Query(default=None, alias="status", pattern="^(queued|sending|sent|delivered|failed)$"),
     channel: str | None = Query(default=None, pattern="^(email|sms)$"),
     limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
     _: User = Depends(require_roles("system_admin")),
 ):
-    """Show delivery health without exposing message content or full destinations."""
+    """Show delivery health and dead-letter details without exposing private content."""
     query = db.query(NotificationDelivery)
     if delivery_status:
         query = query.filter(NotificationDelivery.status == delivery_status)
@@ -718,6 +718,7 @@ def list_notification_deliveries(
             "queued": status_counts.get("queued", 0),
             "sending": status_counts.get("sending", 0),
             "sent": status_counts.get("sent", 0),
+            "delivered": status_counts.get("delivered", 0),
             "failed": status_counts.get("failed", 0),
         },
         "items": [
@@ -730,9 +731,55 @@ def list_notification_deliveries(
                 "max_attempts": row.max_attempts,
                 "next_attempt_at": row.next_attempt_at.isoformat() if row.next_attempt_at else None,
                 "last_error": row.last_error,
+                "failure_type": row.failure_type,
+                "provider_reference": row.provider_reference,
+                "provider_status": row.provider_status,
+                "receipt_received_at": row.receipt_received_at.isoformat() if row.receipt_received_at else None,
                 "created_at": row.created_at.isoformat() if row.created_at else None,
                 "sent_at": row.sent_at.isoformat() if row.sent_at else None,
             }
             for row in rows
         ],
     }
+
+
+@router.post("/notification-deliveries/{delivery_id}/retry")
+def retry_notification_delivery(
+    delivery_id: int,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_roles("system_admin")),
+):
+    """Requeue one reviewed dead-letter delivery; do not duplicate its outbox row."""
+    delivery = (
+        db.query(NotificationDelivery)
+        .filter(NotificationDelivery.id == delivery_id)
+        .with_for_update()
+        .first()
+    )
+    if delivery is None:
+        raise HTTPException(status_code=404, detail="Notification delivery not found")
+    if delivery.status != "failed":
+        raise HTTPException(status_code=409, detail="Only failed deliveries can be manually retried")
+
+    delivery.status = "queued"
+    delivery.attempts = 0
+    delivery.next_attempt_at = datetime.now(timezone.utc)
+    delivery.locked_at = None
+    delivery.last_error = None
+    delivery.failure_type = None
+    delivery.provider_reference = None
+    delivery.provider_status = None
+    delivery.receipt_received_at = None
+    delivery.sent_at = None
+    delivery.updated_at = datetime.now(timezone.utc)
+    record_audit_event(
+        db,
+        actor_user_id=actor.id,
+        action="notification.delivery_requeued",
+        entity_type="notification_delivery",
+        entity_id=delivery.id,
+        summary="Administrator manually requeued a failed notification delivery",
+        details={"channel": delivery.channel, "attempts_reset": True},
+    )
+    db.commit()
+    return {"delivery_id": delivery.id, "status": delivery.status, "message": "Delivery requeued for worker processing"}

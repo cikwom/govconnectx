@@ -9,6 +9,7 @@ class NotificationDelivery(Base):
     __tablename__ = "notification_deliveries"
     __table_args__ = (
         Index("ix_notification_deliveries_due", "status", "next_attempt_at"),
+        Index("ix_notification_deliveries_provider_reference", "provider_reference"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -24,6 +25,10 @@ class NotificationDelivery(Base):
     next_attempt_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     locked_at = Column(DateTime(timezone=True), nullable=True)
     last_error = Column(String(300), nullable=True)
+    failure_type = Column(String(40), nullable=True)
+    provider_reference = Column(String(120), nullable=True)
+    provider_status = Column(String(40), nullable=True)
+    receipt_received_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     sent_at = Column(DateTime(timezone=True), nullable=True)
