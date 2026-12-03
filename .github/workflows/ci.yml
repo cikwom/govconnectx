@@ -108,7 +108,7 @@ jobs:
           BACKUP_FILE="$(find "$BACKUP_DIR" -maxdepth 1 -name '*.dump' -print -quit)"
           test -n "$BACKUP_FILE"
           psql -v ON_ERROR_STOP=1 -c "UPDATE ci_restore_probe SET marker = 'after-backup' WHERE id = 1;"
-          printf 'RESTORE-GOVCONNECTX\\n' | ALLOW_DESTRUCTIVE_RESTORE=YES BACKUP_FILE="$BACKUP_FILE" bash scripts/restore_postgres.sh
+          printf 'RESTORE-GOVCONNECTX\n' | ALLOW_DESTRUCTIVE_RESTORE=YES BACKUP_FILE="$BACKUP_FILE" bash scripts/restore_postgres.sh
           RESTORED_MARKER="$(psql -At -v ON_ERROR_STOP=1 -c "SELECT marker FROM ci_restore_probe WHERE id = 1;")"
           test "$RESTORED_MARKER" = "before-backup"
 
