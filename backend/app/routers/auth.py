@@ -24,6 +24,7 @@ RESET_REQUEST_COOLDOWN_SECONDS = 60
 RESET_REQUEST_DAILY_LIMIT = 5
 RESET_REQUEST_DAILY_WINDOW_HOURS = 24
 LOGIN_FAILURE_LIMIT = 5
+LOGIN_IP_FAILURE_LIMIT = 20
 LOGIN_FAILURE_WINDOW_MINUTES = 15
 
 
@@ -46,6 +47,11 @@ def _client_details(request: Request) -> tuple[str | None, str | None]:
 def _login_attempt_key(email: str, ip_address: str | None) -> str:
     # Store only a digest; never persist the submitted email/IP pair in this throttle table.
     return hashlib.sha256(f"{(ip_address or 'unknown').strip()}:{email}".encode("utf-8")).hexdigest()
+
+
+def _login_ip_attempt_key(ip_address: str | None) -> str:
+    # A second digest limits credential spraying across many email addresses from one IP.
+    return hashlib.sha256(f"login-ip:{(ip_address or 'unknown').strip()}".encode("utf-8")).hexdigest()
 
 
 def validate_home_location(payload: RegisterRequest, db: Session) -> None:
@@ -83,6 +89,7 @@ def login(payload: LoginRequest, request: Request, background_tasks: BackgroundT
     email = payload.email.strip().lower()
     ip_address, user_agent = _client_details(request)
     attempt_key = _login_attempt_key(email, ip_address)
+    ip_attempt_key = _login_ip_attempt_key(ip_address)
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(minutes=LOGIN_FAILURE_WINDOW_MINUTES)
 
@@ -92,7 +99,11 @@ def login(payload: LoginRequest, request: Request, background_tasks: BackgroundT
         LoginAttempt.key_hash == attempt_key,
         LoginAttempt.attempted_at >= cutoff,
     ).count()
-    if recent_failures >= LOGIN_FAILURE_LIMIT:
+    recent_ip_failures = db.query(LoginAttempt).filter(
+        LoginAttempt.key_hash == ip_attempt_key,
+        LoginAttempt.attempted_at >= cutoff,
+    ).count()
+    if recent_failures >= LOGIN_FAILURE_LIMIT or recent_ip_failures >= LOGIN_IP_FAILURE_LIMIT:
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -103,6 +114,7 @@ def login(payload: LoginRequest, request: Request, background_tasks: BackgroundT
     user = db.query(User).filter(User.email == email).first()
     if user is None or not verify_password(payload.password, user.password_hash):
         db.add(LoginAttempt(key_hash=attempt_key, attempted_at=now))
+        db.add(LoginAttempt(key_hash=ip_attempt_key, attempted_at=now))
         db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password", headers={"WWW-Authenticate": "Bearer"})
     if not user.is_active:
