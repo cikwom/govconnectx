@@ -2,12 +2,12 @@
 # Shared PostgreSQL connection preparation. Keeps URL passwords out of process arguments.
 prepare_postgres_connection() {
   local result
-  result="$(python3 - "$DATABASE_URL" <<'PY'
+  result="$(python3 - <<'PY'
 import os
 import sys
 from urllib.parse import unquote, urlsplit, urlunsplit
 
-raw = sys.argv[1]
+raw = os.environ["DATABASE_URL"]
 parts = urlsplit(raw)
 scheme = "postgresql" if parts.scheme in ("postgres", "postgresql+psycopg") else parts.scheme
 if parts.password is None:
