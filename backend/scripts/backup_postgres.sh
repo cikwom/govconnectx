@@ -5,7 +5,6 @@ command -v pg_dump >/dev/null 2>&1 || { echo "pg_dump is required (install Postg
 command -v pg_restore >/dev/null 2>&1 || { echo "pg_restore is required (install PostgreSQL client tools)." >&2; exit 1; }
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/postgres_connection.sh"
-init_postgres_connection
 backup_dir="${BACKUP_DIR:-./backups}"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$backup_dir"
@@ -18,6 +17,7 @@ cleanup() {
   cleanup_postgres_connection
 }
 trap cleanup EXIT
+init_postgres_connection
 pg_dump --dbname="$DATABASE_URL_SAFE" --format=custom --no-owner --no-acl --file="$temp_file"
 pg_restore --list "$temp_file" >/dev/null
 mv "$temp_file" "$final_file"
