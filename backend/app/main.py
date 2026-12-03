@@ -24,6 +24,7 @@ from app.models.login_attempt import LoginAttempt  # noqa: F401 - register persi
 from app.models.notification_delivery import NotificationDelivery  # noqa: F401
 from app.models.phone_verification import PhoneVerification  # noqa: F401
 from app.models.user_preference import UserPreference  # noqa: F401
+from app.models.notification_worker_heartbeat import NotificationWorkerHeartbeat  # noqa: F401 - register worker health table
 from app.routers.admin import router as admin_router
 from app.routers.attachments import router as attachments_router
 from app.routers.auth import router as auth_router
