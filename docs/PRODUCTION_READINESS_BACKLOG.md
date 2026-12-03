@@ -18,6 +18,9 @@ The following repository-level work is merged into main:
 - PR #104 — PostgreSQL custom-format backup and guarded restore scripts, script tests and an operator runbook. This does not provision a managed database, schedule backups, or substitute for a restore drill.
 - PR #105 — structured SMTP/Termii outcomes, Termii message references, HMAC-SHA512-verified delivery-report webhook, Alembic revision 20261203_0009, failure classification and audited administrator dead-letter replay.
 - PR #106 — revalidation of account activity, current destination, verified phone number and SMS consent before each outbox attempt and administrator replay.
+- PR #107 — refreshed the production-readiness baseline and separated merged implementation from live deployment tasks.
+- PR #108 — production host/CORS allowlists, trusted-host validation, security headers and cross-account/distributed login throttling.
+- PR #109 — Alembic-owned production startup migrations, fresh-database baseline bootstrap and versioned legacy schema/geography extensions (revision 20261204_0010).
 
 These changes provide tested implementation and operator guidance. They do not prove that production SMTP/Termii credentials are installed, a Termii webhook is registered, a supervised worker is running, database/media backup schedules exist, or a real restoration/provider-delivery exercise has succeeded. PR #109 makes Alembic the production schema authority, but existing production databases still need a controlled upgrade and post-migration verification.
 
