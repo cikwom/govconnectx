@@ -44,7 +44,7 @@ jobs:
       - name: Compile backend modules
         run: python -m compileall -q app
       - name: Validate operations scripts
-        run: bash -n scripts/backup_postgres.sh scripts/restore_postgres.sh
+        run: bash -n scripts/backup_postgres.sh scripts/restore_postgres.sh scripts/postgres_connection.sh
       - name: Run backend tests
         run: python -m unittest discover -s tests -v
       - name: Upload backend test database on failure
