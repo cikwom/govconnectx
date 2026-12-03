@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 
-from app.config import load_dotenv  # noqa: F401 - ensure .env is loaded before reading settings
+from app.config import load_dotenv, resolve_access_token_minutes  # noqa: F401 - load .env and validate token lifetime
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
 JWT_SECRET = os.getenv("JWT_SECRET")
@@ -18,7 +18,7 @@ if ENVIRONMENT == "production" and len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must contain at least 32 characters in production")
 
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "30"))
+ACCESS_TOKEN_MINUTES = resolve_access_token_minutes(os.getenv("ACCESS_TOKEN_MINUTES", "30"))
 PASSWORD_ITERATIONS = 600_000
 MIN_PASSWORD_ITERATIONS = 100_000
 MAX_PASSWORD_ITERATIONS = 1_000_000
@@ -70,4 +70,4 @@ def create_access_token(user_id: int, role: str, token_version: int = 0) -> str:
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    return jwt.decode(\n        token,\n        JWT_SECRET,\n        algorithms=[JWT_ALGORITHM],\n        options={"require": ["exp", "iat", "sub", "role", "ver", "type"]},\n    )
