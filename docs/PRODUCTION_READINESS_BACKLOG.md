@@ -4,7 +4,7 @@
 **Status:** Deferred follow-up work — track and complete in dedicated implementation phases  
 **Current baseline:** `main` at `e8a1c71dcfb999d6c8686c346e5fd112dd553991` (PR #111)
 
-Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#111. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
+Community Connect implementation phases 1–6 and moderation follow-up are merged (PRs #88–#94). Dashboard, feed, notifications, admin, mobile and Playwright improvements are also merged (PRs #95–#100). Production-readiness implementation batches are now recorded in PRs #101–#109 and #111. The checklist below remains open where deployment configuration, live provider evidence, or an operator-run recovery drill is still required.
 
 This file deliberately separates production-readiness work from the current documentation checkpoint. The items below are not claimed to be completed merely because automated CI is green.
 
