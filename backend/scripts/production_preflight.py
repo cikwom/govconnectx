@@ -86,8 +86,16 @@ def check_object_storage() -> None:
             body.close()
         if downloaded != payload:
             raise RuntimeError("object storage round-trip content did not match")
+
+        evidence_storage.delete_object(key)
+        try:
+            evidence_storage.read_object(key)
+        except FileNotFoundError:
+            stored = False
+        else:
+            raise RuntimeError("object storage did not remove the preflight object")
     finally:
-        # Also attempt cleanup after a partially successful provider write.
+        # Retry cleanup if deletion failed or the provider left the object behind.
         if stored:
             evidence_storage.delete_object(key)
 
@@ -112,8 +120,8 @@ def main() -> int:
         ("ClamAV scanner connectivity and clean scan", check_clamav),
         ("private object storage write/read/delete", check_object_storage),
     )
-    passed = all(_run_check(name, check) for name, check in checks)
-    if not passed:
+    results = [_run_check(name, check) for name, check in checks]
+    if not all(results):
         print("Production preflight failed. Do not route public traffic to this deployment.")
         return 1
     print("Production preflight passed. Complete the manual privacy, bucket-policy, backup and restore checks before release.")
