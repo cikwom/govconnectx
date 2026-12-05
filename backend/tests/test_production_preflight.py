@@ -31,14 +31,15 @@ class ProductionPreflightTests(unittest.TestCase):
         with patch("app.services.evidence_storage", fake):
             production_preflight.check_clamav()
 
-    def test_object_storage_probe_roundtrips_and_cleans_up(self):
-        payload = b"GovConnectX production preflight private object storage probe"
+    def test_object_storage_probe_roundtrips_and_verifies_deletion(self):
         state = {"stored": {}, "deleted": []}
 
         def store(key, data, content_type, digest):
             state["stored"][key] = data
 
         def read(key):
+            if key not in state["stored"]:
+                raise FileNotFoundError(key)
             return {"Body": io.BytesIO(state["stored"][key])}
 
         def delete(key):
