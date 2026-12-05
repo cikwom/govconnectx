@@ -9,15 +9,15 @@ GovConnectX is a civic reporting and public-service coordination platform for Ni
 - `.github/workflows/` — automated backend, frontend and browser checks.
 - `docs/testing/` — regression checklists, release gates and dated test evidence.
 
-## Current status — 3 December 2026
+## Current status — 5 December 2026
 
-**Verified main commit:** `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100 merge).
+**Latest observed main commit:** `ff649f864260cc3903b36b786c283f79b8dfe55b` — production deployment preflight checks (PR #119).
 
 The public Community Connect implementation order is complete through moderation: PRs #88–#94 delivered public State/LGA feeds, public post details and signed-in comments, the post composer with image/video selection, likes/replies/sharing, optional LGA live chat, and reporting/moderation. PRs #95–#100 then improved citizen dashboard reliability, Community Connect loading/empty states, notifications, admin usability, mobile navigation/accessibility, and the Playwright dependency.
 
-The platform now includes citizen, agency/field-officer and admin workflows; geographic report routing; notifications; community publishing and moderation; and automated browser coverage. These are implemented code paths, not a production-readiness certification.
+The platform now includes citizen, agency/field-officer and admin workflows; geographic report routing; notifications; community publishing and moderation; private evidence-storage and malware-scanning adapters; PostgreSQL backup/restore tooling; notification worker supervision and health reporting; and deployment preflight checks. These are implemented code paths, not a production-readiness certification.
 
-**Latest verified main checks:** PR #100's exact merge commit passed all four reported GitHub Actions checks: backend syntax/tests, backend tests, frontend build, and frontend typecheck/production build. This does not establish live-backend or production-provider integration.
+**Verification boundary:** PR #118's exact merge commit had a successful GovConnectX CI run. PR #119 is newer and must be checked on its own exact commit before treating the current main baseline as passing. Do not reuse PR #100 or #118 results as proof for PR #119. Green CI does not establish live-backend or production-provider integration.
 
 ## Local development
 
@@ -37,7 +37,7 @@ Frontend: from `frontend/`, run `npm.cmd ci`, `npm.cmd run check:translations`, 
 
 Browser suite: from `frontend/`, run `npm.cmd run test:e2e` after installing Playwright Chromium as described in `docs/testing/README.md`.
 
-Latest verified post-merge baseline: main at `58cd85f0b2991d9523e350a0893cf2cec10dcfe6` (PR #100); all four reported checks on that exact merge commit passed. The automated browser suite uses mocked API fixtures and does not prove live-backend or production integration.
+Latest observed main commit: `ff649f864260cc3903b36b786c283f79b8dfe55b` (PR #119). Verify the exact commit's current GitHub Actions results before recording a pass. The automated browser suite uses mocked API fixtures and does not prove live-backend or production integration.
 
 ## Production readiness
 
@@ -58,7 +58,31 @@ Frontend session hardening, legal operator/contact details and qualified Nigeria
 - [Accountability engine handoff](docs/ACCOUNTABILITY_ENGINE_HANDOFF.md)
 - [Citizen services handoff](docs/CITIZEN_SERVICES_HANDOFF.md)
 
-## Next work
+## Resume instructions — start here every session
 
-Run live-backend integration checks, bring the dated project/test records fully up to date, then close production storage/recovery, notification delivery, security, privacy and accessibility release gaps. A green CI run is not by itself a production-readiness sign-off.
+We are working on **GovConnectX** in `cikwom/govconnectx`. Continue from the latest `main` commit, not an old local checkout or outdated checkpoint.
+
+### Required workflow
+
+1. Inspect the latest `main` commit, merged/open PRs, open issues and exact GitHub Actions results.
+2. Read this README, `GOVCONNECT_PROGRESS.md`, `docs/PRODUCTION_READINESS_BACKLOG.md` and `docs/testing/TEST_EVIDENCE.md` before choosing work.
+3. Identify the highest-priority unfinished item. Inspect existing code and tests first; do not rebuild completed features.
+4. Use one dedicated feature branch per batch. Never commit directly to `main`.
+5. Implement a focused change and add regression, authorization and migration tests as applicable.
+6. Run relevant backend, frontend, browser and security checks. Fix failures before proposing a merge.
+7. Push the branch and open a PR documenting scope, test evidence, known gaps and deployment requirements.
+8. Merge only when the latest PR head has all required checks passing. Never merge a stale or failing head.
+9. Verify the merge commit and post-merge checks on `main`.
+10. Update the README, development checkpoint, backlog and test evidence after each meaningful batch.
+
+### Immediate next batch
+
+**Audit the current main commit and establish the live-backend acceptance baseline.** First verify PR #119's exact merge-commit checks and update dated project/test records to the actual repository state. Then inspect and run the opt-in live-backend acceptance workflow against explicitly disposable infrastructure. Expand citizen, agency, field-officer and admin journey coverage only where gaps are found. Do not claim live integration passed unless it actually ran and evidence is recorded.
+
+After that baseline, work through managed PostgreSQL and private evidence storage/recovery; real notification-provider and worker operations; security/session hardening; privacy/governance; manual accessibility/localization; and final release audit.
+
+**Working sequence:** Inspect → Plan → Implement → Test → Commit → Push → PR → Merge after checks → Verify on main → Update records.
+
+A green CI run, mocked browser test or merged code change alone is not a production-readiness sign-off.
+
 - [Deferred production-readiness backlog](docs/PRODUCTION_READINESS_BACKLOG.md)
