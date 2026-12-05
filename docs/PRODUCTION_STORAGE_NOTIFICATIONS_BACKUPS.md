@@ -126,3 +126,29 @@ PostgreSQL service and exercises a real custom-format backup/restore roundtrip.
 This is repeatable compatibility evidence, not a production restore drill.
 Managed database provisioning, scheduled backups, object-store recovery and
 a staging restore exercise remain separate operational tasks.
+
+
+## Production deployment preflight
+
+After setting production secrets and applying the Alembic migrations, run this
+preflight from the `backend` directory before routing public traffic:
+
+```powershell
+$env:ENVIRONMENT = "production"
+python -m scripts.production_preflight
+```
+
+The command checks explicit HTTPS CORS origins and trusted API hosts, a live
+PostgreSQL connection, exact agreement between the database's Alembic revision
+and the repository migration head, a clean ClamAV scan, and a disposable
+private-object-storage write/read/delete round trip. It prints only pass/fail
+labels and exception types; it deliberately withholds exception details that
+could contain deployment secrets. It exits non-zero if any check fails.
+
+The object-storage probe creates a uniquely named object under
+`report-evidence/`, verifies the returned bytes, deletes it, and confirms it
+is no longer readable. Use a dedicated production preflight credential with
+permission to perform these operations. The probe is not a substitute for
+reviewing bucket policy, encryption, retention, versioning, backups, privacy
+requirements or a full restore drill. Do not run it against a bucket where
+creating and deleting a small temporary object is prohibited.
