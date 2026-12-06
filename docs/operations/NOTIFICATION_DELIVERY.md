@@ -79,3 +79,14 @@ System administrators can inspect masked destinations, provider references, rece
 7. Confirm opt-out and consent withdrawal prevent future SMS enqueue operations.
 
 No provider credentials, production webhook registration, live provider delivery or external receipt event are included in automated CI. Those require deployment configuration and evidence from the real provider account.
+
+
+## Controlled live provider smoke tests
+
+The opt-in SMTP and Termii tests are documented in
+[Live email and SMS provider smoke tests](../testing/LIVE_NOTIFICATION_SMOKE_TESTS.md).
+Run them only with dedicated provider credentials and a controlled mailbox or
+phone number. The SMS test requires the separate
+`GOVCONNECTX_ALLOW_LIVE_SMS_TEST=1` acknowledgement because a real SMS may
+incur a charge. These direct adapter tests do not create citizen outbox rows
+or bypass the normal consent checks in production dispatch.
